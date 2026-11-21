@@ -1,6 +1,6 @@
 {
   "name": "@novice1/frame",
-  "version": "0.5.0-alpha.1",
+  "version": "0.5.0-alpha.2",
   "description": "Web framework for building APIs.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -95,7 +95,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@novice1/routing": "^2.2.0",
+    "@novice1/routing": "^2.2.2",
     "@saurbit/oauth2": "^0.1.23",
     "@standard-schema/spec": "^1.1.0",
     "@types/express": "^5.0.6",
