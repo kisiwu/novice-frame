@@ -1,6 +1,10 @@
 {
     "entryPoints": [
-      "src"
+      "src/index.ts",
+      "src/docs.ts",
+      "src/errors.ts",
+      "src/routing.ts",
+      "src/security"
     ],
     "out": "docs",
   
