@@ -53,4 +53,11 @@ export class MediaTypeShape<const S = unknown> extends MediaTypeUtil {
     super.setSchema(value);
     return this;
   }
+
+  setSchemaShape<TSchema = unknown>(schema: SchemaShape<TSchema>, noRef?: boolean): MediaTypeShape<TSchema> {
+    const value: ReferenceObject | SchemaObject =
+      schema instanceof SchemaShape ? (noRef ? schema.toObject() : schema.ref()) : schema;
+    super.setSchema(value);
+    return this;
+  }
 }

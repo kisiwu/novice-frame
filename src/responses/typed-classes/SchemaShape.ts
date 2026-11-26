@@ -59,7 +59,11 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
   constructor(name: string, schema?: SchemaShapeObject | S) {
     this.name = name;
     if (schema) {
-      this.setSchema(schema);
+      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
+        this.setSchema(schema.toJSONSchema());
+      } else {
+        this.setSchema(schema);
+      }
     }
   }
 

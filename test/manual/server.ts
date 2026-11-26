@@ -1,6 +1,7 @@
 import { mySecurityShape } from './auth-code-oidc';
 import { scalarRouter } from './docs';
-import router from './router';
+//import router from './router';
+import router from './experimental/exp-router';
 import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper';
 import { Frame } from '@novice1/frame';
 import { HttpError, HTTP_ERRORS } from '@novice1/frame/errors';

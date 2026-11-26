@@ -22,12 +22,12 @@ export interface Controller<
     res: core.Response<ResBody, Locals>,
     next: core.NextFunction
   ):
-    | ResBody
     | void
-    | core.Response<ResBody, Locals>
-    | Promise<ResBody>
     | Promise<void>
-    | Promise<core.Response<ResBody, Locals>>;
+    //| core.Response<ResBody, Locals>
+    //| Promise<core.Response<ResBody, Locals>>
+    | ResBody
+    | Promise<ResBody>;
 }
 
 /**

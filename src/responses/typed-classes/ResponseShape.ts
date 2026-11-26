@@ -9,7 +9,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class ResponseShape<TSchemaMap extends Record<string, any> = object> extends ResponseUtil {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setMediaShapes<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+  setMediaTypeShapes<TContentType extends string, TMedia extends MediaTypeShape<any>>(
     mediaTypes: Record<TContentType, TMedia>
   ): ResponseShape<
     TSchemaMap & {
@@ -23,7 +23,7 @@ export class ResponseShape<TSchemaMap extends Record<string, any> = object> exte
     return this;
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addMediaShape<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+  addMediaTypeShape<TContentType extends string, TMedia extends MediaTypeShape<any>>(
     contentType: TContentType,
     mediaType: TMedia
   ): ResponseShape<
