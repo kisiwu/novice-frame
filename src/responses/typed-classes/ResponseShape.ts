@@ -1,11 +1,12 @@
-import { MediaTypeShape } from './MediaTypeShape';
+import { MediaTypeShape, type MediaTypeShapeConfig } from './MediaTypeShape';
+import { SchemaShape } from './SchemaShape';
 import {
   type IOpenAPIResponseContext,
   ResponseUtil,
   type OpenAPIResponseObject as ResponseObject,
   type ReferenceObject,
-  MediaTypeObject,
-  MediaTypeUtil,
+  type MediaTypeObject,
+  type MediaTypeUtil,
 } from '@novice1/api-doc-generator';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,6 +57,37 @@ export class ResponseShape<TSchemaMap extends Record<string, any> = object> exte
     }
   > {
     super.addMediaType(contentType, mediaType);
+    return this;
+  }
+
+  /**
+   * Adds a schema to the response for a specific content type.
+   *
+   * @param contentType The content type for which the schema is being added
+   * @param schema The schema to associate with the media type
+   * @param noRef Set to true to avoid using reference for the schema
+   * @returns
+   */
+  addSchema<TContentType extends string, S = unknown>(
+    contentType: TContentType,
+    schema: Required<MediaTypeShapeConfig<S>>['schema'] | S,
+    noRef?: boolean
+  ): ResponseShape<
+    TSchemaMap & {
+      [K in TContentType]: S;
+    }
+  > {
+    const mediaTypeShape = new MediaTypeShape();
+    if (schema instanceof SchemaShape) {
+      mediaTypeShape.setSchema<S>(schema, noRef);
+    } else if (schema) {
+      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
+        mediaTypeShape.setSchema(schema.toJSONSchema(), noRef);
+      } else {
+        mediaTypeShape.setSchema(schema, noRef);
+      }
+    }
+    super.addMediaType(contentType, mediaTypeShape);
     return this;
   }
 

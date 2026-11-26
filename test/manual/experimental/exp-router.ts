@@ -77,35 +77,16 @@ The request body must include a "message" field of type string.
     responses: new GroupResponseShape([
       new ResponseShape()
         .setDescription('Post request successful')
+        .addSchema('application/json', new SchemaShape('PostMessageResponse', resBodyMessageSchema), true)
+        /*
         .addMediaType(
           'application/json',
           new MediaTypeShape().setSchema(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
         )
+        */
         .setCode(200),
       new ContextResponseShape(validationErrorResponse).setCode(400),
-      //validationErrorResponse
-      /*
-      new ContextResponseShape(
-        new ResponseShape().setDescription('Post request successful').addMediaTypeShape(
-          'application/json',
-          new MediaTypeShape().setSchemaShape(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
-        )
-      ).setCode(200),
-      */
-      //new ContextResponseShape(validationErrorResponse).setCode(400),
-    ]) /*new ResponseShape()
-      .setDescription('Post request successful')
-      .addMediaTypeShape(
-        'application/json',
-        new MediaTypeShape().setSchemaShape(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
-      )
-      .addMediaTypeShape(
-        'text/plain',
-        new MediaTypeShape({
-          schema: new SchemaShape('MessagePlainText', z.string()),
-        }).setSchemaShape(new SchemaShape('MessagePlainText', z.string()), true) // a way to avoid using references in the schema
-      )
-      .setCode(200),*/,
+    ]),
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
@@ -120,10 +101,10 @@ The request body must include a "message" field of type string.
 
 //#endregion Post
 
-/*
 //#region List
+resBodyListSchema;
 
-router.with<z.infer<typeof resBodyListSchema>>().get(
+router.with<ZodProvider>().get(
   {
     path: '/messages',
     name: 'List messages',
@@ -140,9 +121,7 @@ router.with<z.infer<typeof resBodyListSchema>>().get(
     },
     responses: new ResponseShape()
       .setDescription('Get request successful')
-      .addMediaType('application/json', {
-        schema: resBodyListSchema.toJSONSchema() as SchemaObject,
-      })
+      .addSchema('application/json', resBodyListSchema)
       .setCode(200),
   },
   async ({ method, originalUrl, validated }) => {
@@ -163,7 +142,7 @@ router.with<z.infer<typeof resBodyListSchema>>().get(
 //#region Get
 
 router
-  .with<z.infer<typeof resBodyMessageSchema>>()
+  .with<ZodProvider>()
   .get(
     {
       path: '/messages/:id',
@@ -177,9 +156,7 @@ router
       },
       responses: new ResponseShape()
         .setDescription('Get request successful')
-        .addMediaType('application/json', {
-          schema: resBodyMessageSchema.toJSONSchema() as SchemaObject,
-        })
+        .addSchema('application/json', resBodyMessageSchema)
         .setCode(200),
     },
     async ({ method, originalUrl, params: { id } }) => {
@@ -221,7 +198,7 @@ router
 
 //#region Update
 
-router.with<z.infer<typeof resBodyMessageSchema>>().put(
+router.with<ZodProvider>().put(
   {
     path: '/messages/:id',
     name: 'Update a message',
@@ -241,9 +218,7 @@ router.with<z.infer<typeof resBodyMessageSchema>>().put(
     },
     responses: new ResponseShape()
       .setDescription('Update request successful')
-      .addMediaType('application/json', {
-        schema: resBodyMessageSchema.toJSONSchema() as SchemaObject,
-      })
+      .addSchema('application/json', resBodyMessageSchema)
       .setCode(200),
   },
   isUserSessionMiddleware,
@@ -279,7 +254,10 @@ router.delete(
         id: z.string(),
       }),
     },
-    responses: new ResponseShape().setDescription('Delete request successful').setCode(200),
+    responses: new ResponseShape()
+      .setDescription('Delete request successful')
+      .addSchema('application/json', {})
+      .setCode(200),
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
@@ -293,6 +271,5 @@ router.delete(
 );
 
 //#endregion Delete
-*/
 
 export default routing().use('/api', router.getRouter());
