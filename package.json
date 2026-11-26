@@ -29,6 +29,11 @@
       "types": "./lib/security/index.d.ts",
       "require": "./lib/security/index.js",
       "default": "./lib/security/index.js"
+    },
+    "./experimental": {
+      "types": "./lib/experimental.d.ts",
+      "require": "./lib/experimental.js",
+      "default": "./lib/experimental.js"
     }
   },
   "repository": {
