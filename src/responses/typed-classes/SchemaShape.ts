@@ -58,13 +58,7 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
 
   constructor(name: string, schema?: SchemaShapeObject | S) {
     this.name = name;
-    if (schema) {
-      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
-        this.setSchema(schema.toJSONSchema());
-      } else {
-        this.setSchema(schema);
-      }
-    }
+    this.setSchema(schema);
   }
 
   private _convertOneShape(v: SchemaObject | ReferenceObject | ISchemaShape): SchemaObject | ReferenceObject {
@@ -91,11 +85,7 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
     return r;
   }
 
-  getName(): string {
-    return this.name;
-  }
-
-  setSchema(schema: SchemaShapeObject): this {
+  private _setSchema(schema: SchemaShapeObject): this {
     const { allOf, anyOf, oneOf, not, items, properties, ...value } = schema;
     const valueToKeep: SchemaObject = value;
     if (allOf) {
@@ -117,6 +107,21 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
       valueToKeep.properties = this._convertObjectOfShapes(properties);
     }
     this.schema = extend(true, {}, value);
+    return this;
+  }
+
+  getName(): string {
+    return this.name;
+  }
+
+  setSchema<const S = unknown>(schema: SchemaShapeObject | S): SchemaShape<S> {
+    if (schema) {
+      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
+        this._setSchema(schema.toJSONSchema());
+      } else {
+        this._setSchema(schema);
+      }
+    }
     return this;
   }
 

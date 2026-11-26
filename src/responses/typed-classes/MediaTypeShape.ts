@@ -22,7 +22,11 @@ export class MediaTypeShape<const S = unknown> extends MediaTypeUtil {
         this.setExamples(examples);
       }
       if (schema) {
-        this.setSchema(schema);
+        if (schema instanceof SchemaShape) {
+          this.setSchema(schema);
+        } else {
+          this.setSchema(schema);
+        }
       }
     } else {
       super();
@@ -47,18 +51,9 @@ export class MediaTypeShape<const S = unknown> extends MediaTypeUtil {
     return this;
   }
 
-  /**
-   *
-   * @deprecated Use setSchemaShape instead for better type inference
-   */
+  setSchema<TSchema = unknown>(schema: SchemaShape<TSchema>, noRef?: boolean): MediaTypeShape<TSchema>;
+  setSchema(schema: ReferenceObject | SchemaObject, noRef?: boolean): this;
   setSchema(schema: ReferenceObject | SchemaObject | SchemaShape<S>, noRef?: boolean): this {
-    const value: ReferenceObject | SchemaObject =
-      schema instanceof SchemaShape ? (noRef ? schema.toObject() : schema.ref()) : schema;
-    super.setSchema(value);
-    return this;
-  }
-
-  setSchemaShape<TSchema = unknown>(schema: SchemaShape<TSchema>, noRef?: boolean): MediaTypeShape<TSchema> {
     const value: ReferenceObject | SchemaObject =
       schema instanceof SchemaShape ? (noRef ? schema.toObject() : schema.ref()) : schema;
     super.setSchema(value);

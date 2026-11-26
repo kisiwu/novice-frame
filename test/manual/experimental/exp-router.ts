@@ -51,12 +51,6 @@ const router = createWithSchema();
 
 //#region Post
 
-const responseSchema = z.object({
-  message: z.string(),
-});
-
-console.log('Response schema:', responseSchema.toJSONSchema());
-
 router.with<ZodProvider>().post(
   {
     path: '/messages',
@@ -85,7 +79,7 @@ The request body must include a "message" field of type string.
         .setDescription('Post request successful')
         .addMediaTypeShape(
           'application/json',
-          new MediaTypeShape().setSchemaShape(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
+          new MediaTypeShape().setSchema(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
         )
         .setCode(200),
       new ContextResponseShape(validationErrorResponse).setCode(400),

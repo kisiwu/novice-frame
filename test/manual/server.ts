@@ -1,8 +1,7 @@
 import { mySecurityShape } from './auth-code-oidc';
-import { scalarRouter } from './docs';
+import { config, scalarRouter } from './docs';
 //import router from './router';
 import router from './experimental/exp-router';
-import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper';
 import { Frame } from '@novice1/frame';
 import { HttpError, HTTP_ERRORS } from '@novice1/frame/errors';
 import { createStandardValidator } from '@novice1/frame/routing';
@@ -27,48 +26,7 @@ const app = new Frame({
     middlewares: [mySecurityShape.middlewares()],
   },
   routers: [scalarRouter, router],
-  docs: {
-    path: '/docs',
-    host: {
-      url: 'http://localhost:3000',
-    },
-    openAPIOptions: {
-      helperClass: OpenAPIZodHelper,
-      helperSchemaProperty: 'standardSchema',
-      version: '3.1.1',
-    },
-    postmanOptions: {
-      helperClass: PostmanZodHelper,
-      helperSchemaProperty: 'standardSchema',
-    },
-    options: {
-      redoc: {
-        // works out of the box with Redoc
-        enabled: true,
-      },
-      swagger: {
-        // need to install swagger-ui-express and @types/swagger-ui-express for it to work
-        enabled: true,
-        customJs: ['/docs/_resources/swagger-custom.js'],
-        customCss: `
-          /* Hide the Authorize / Login / Logout action buttons inside the modal */
-          .swagger-ui .auth-container .auth-btn-wrapper .authorize,
-          .swagger-ui .auth-container .auth-btn-wrapper button[type="submit"] {
-            display: none !important;
-          }
-        
-          /* Optional: Hide input fields (API key / username / password) if you only want to show scheme docs */
-          .swagger-ui .auth-container input[type="text"],
-          .swagger-ui .auth-container input[type="password"] {
-            display: none !important;
-          }
-                `,
-        swaggerOptions: {
-          supportedSubmitMethods: [], // Disable all submit methods
-        },
-      },
-    },
-  },
+  docs: config,
   security: mySecurityShape,
 });
 

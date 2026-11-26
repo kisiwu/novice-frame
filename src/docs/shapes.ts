@@ -100,7 +100,9 @@ export class DocsShape implements IDocsShape {
     return values;
   }
 
-  private _convertSchemaShapes(schemas: Iterable<SchemaShape>): Record<string, ReferenceObject | SchemaObject> {
+  private _convertSchemaShapes(
+    schemas: Iterable<SchemaShape | { getName(): string; toObject(): SchemaObject }>
+  ): Record<string, ReferenceObject | SchemaObject> {
     const values: Record<string, ReferenceObject | SchemaObject> = {};
     for (const v of schemas) {
       values[v.getName()] = v.toObject();
@@ -218,9 +220,13 @@ export class DocsShape implements IDocsShape {
     return this;
   }
 
-  setSchemas(schemas: Iterable<SchemaShape>): this;
+  setSchemas(schemas: Iterable<SchemaShape | { getName(): string; toObject(): SchemaObject }>): this;
   setSchemas(schemas: Record<string, ReferenceObject | SchemaObject>): this;
-  setSchemas(schemas: Iterable<SchemaShape> | Record<string, ReferenceObject | SchemaObject>): this {
+  setSchemas(
+    schemas:
+      | Iterable<SchemaShape | { getName(): string; toObject(): SchemaObject }>
+      | Record<string, ReferenceObject | SchemaObject>
+  ): this {
     if (Symbol.iterator in schemas) {
       this.#schemas = this._convertSchemaShapes(schemas);
     } else {
