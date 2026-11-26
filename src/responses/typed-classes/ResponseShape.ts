@@ -4,12 +4,23 @@ import {
   ResponseUtil,
   type OpenAPIResponseObject as ResponseObject,
   type ReferenceObject,
+  MediaTypeObject,
+  MediaTypeUtil,
 } from '@novice1/api-doc-generator';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class ResponseShape<TSchemaMap extends Record<string, any> = object> extends ResponseUtil {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setMediaTypeShapes<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+  setMediaTypes<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+    mediaTypes: Record<TContentType, TMedia>
+  ): ResponseShape<
+    TSchemaMap & {
+      [K in TContentType]: TMedia extends MediaTypeShape<infer S> ? S : unknown;
+    }
+  >;
+  setMediaTypes(mediaTypes: Record<string, MediaTypeObject>): this;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setMediaTypes<TContentType extends string, TMedia extends MediaTypeShape<any>>(
     mediaTypes: Record<TContentType, TMedia>
   ): ResponseShape<
     TSchemaMap & {
@@ -18,20 +29,33 @@ export class ResponseShape<TSchemaMap extends Record<string, any> = object> exte
   > {
     this.content = {};
     for (const key in mediaTypes) {
-      this.addMediaType(key, mediaTypes[key]);
+      super.addMediaType(key, mediaTypes[key]);
     }
     return this;
   }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addMediaTypeShape<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+  addMediaType<TContentType extends string, TMedia extends MediaTypeShape<any>>(
     contentType: TContentType,
     mediaType: TMedia
   ): ResponseShape<
     TSchemaMap & {
       [K in TContentType]: TMedia extends MediaTypeShape<infer S> ? S : unknown;
     }
+  >;
+  addMediaType(contentType: string, mediaType: MediaTypeObject): this;
+  addMediaType(contentType: string, mediaType: MediaTypeUtil): this;
+  addMediaType(contentType: string): this;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  addMediaType<TContentType extends string, TMedia extends MediaTypeShape<any>>(
+    contentType: TContentType,
+    mediaType: TMedia = {} as TMedia
+  ): ResponseShape<
+    TSchemaMap & {
+      [K in TContentType]: TMedia extends MediaTypeShape<infer S> ? S : unknown;
+    }
   > {
-    this.addMediaType(contentType, mediaType);
+    super.addMediaType(contentType, mediaType);
     return this;
   }
 

@@ -77,7 +77,7 @@ The request body must include a "message" field of type string.
     responses: new GroupResponseShape([
       new ResponseShape()
         .setDescription('Post request successful')
-        .addMediaTypeShape(
+        .addMediaType(
           'application/json',
           new MediaTypeShape().setSchema(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
         )

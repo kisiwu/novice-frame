@@ -23,10 +23,10 @@ export const validationErrorSchema = new SchemaShape(
         message: z.string(),
       })
     ),
-    name: z.string(),
+    name: z.string().meta({ description: 'Name of the error' }).default('ValidationError'),
   })
 );
 
 export const validationErrorResponse = new ResponseShape('ValidationError')
-  .setDescription('Validation error (bad request)')
-  .addMediaTypeShape('application/json', new MediaTypeShape({ schema: validationErrorSchema }));
+  .setDescription('Bad request: Validation error')
+  .addMediaType('application/json', new MediaTypeShape({ schema: validationErrorSchema }));
