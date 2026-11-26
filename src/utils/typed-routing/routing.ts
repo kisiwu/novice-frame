@@ -1,4 +1,3 @@
-import { controller } from './controller';
 import type {
   RouterWithSchema,
   SchemaControllerFor,
@@ -7,6 +6,7 @@ import type {
   StandardValidatorSchema,
 } from './types';
 import { standardValidator } from './validator';
+import { controller } from '@novice1/controller';
 import type { IRouter, RequestHandler } from '@novice1/routing';
 import routing from '@novice1/routing';
 

@@ -10,7 +10,7 @@ export * from './responses/typed-classes/SchemaShape';
 export * from './responses/typed-classes/types';
 
 // routing
-export * from './utils/typed-routing/controller';
+export * from '@novice1/controller';
 export * from './utils/typed-routing/helpers';
 export * from './utils/typed-routing/routing';
 export * from './utils/typed-routing/types';

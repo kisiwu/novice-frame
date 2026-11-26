@@ -1,10 +1,10 @@
 import type { ContextResponseShape } from './ContextResponseShape';
-import { GroupResponseShape } from './GroupResponseShape';
+import type { GroupResponseShape } from './GroupResponseShape';
 import type { ResponseShape } from './ResponseShape';
 import type { ResolveSchema, SchemaTypeProvider } from './types';
 
-// 5. Type helpers to unwrap CustomResponse, ContextResponseShape, or GroupResponseShape
-export type ExtractFromCustomResponse<P extends SchemaTypeProvider, TRes> =
+// Type helpers to unwrap ResponseShape, ContextResponseShape, or GroupResponseShape
+export type ExtractFromResponse<P extends SchemaTypeProvider, TRes> =
   TRes extends ResponseShape<infer TSchemaMap>
     ? keyof TSchemaMap extends never
       ? void
@@ -12,9 +12,13 @@ export type ExtractFromCustomResponse<P extends SchemaTypeProvider, TRes> =
     : never;
 
 export type ExtractFromContext<P extends SchemaTypeProvider, TCtx> =
-  TCtx extends ContextResponseShape<infer TRes> ? ExtractFromCustomResponse<P, TRes> : never;
+  TCtx extends ContextResponseShape<infer TRes>
+    ? ExtractFromResponse<P, TRes>
+    : TCtx extends ResponseShape<object>
+      ? ExtractFromResponse<P, TCtx>
+      : never;
 
-// Supports passing either a GroupResponseShape OR a standalone CustomResponse
+// Supports passing either a GroupResponseShape OR a standalone ResponseShape
 export type InferRouteResponse<P extends SchemaTypeProvider, TInput> =
   TInput extends GroupResponseShape<infer TContexts>
     ? TContexts extends readonly []
@@ -22,5 +26,5 @@ export type InferRouteResponse<P extends SchemaTypeProvider, TInput> =
       : ExtractFromContext<P, TContexts[number]>
     : // eslint-disable-next-line @typescript-eslint/no-explicit-any
       TInput extends ResponseShape<any>
-      ? ExtractFromCustomResponse<P, TInput>
+      ? ExtractFromResponse<P, TInput>
       : unknown;

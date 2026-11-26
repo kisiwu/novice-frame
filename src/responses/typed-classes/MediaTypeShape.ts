@@ -47,6 +47,10 @@ export class MediaTypeShape<const S = unknown> extends MediaTypeUtil {
     return this;
   }
 
+  /**
+   *
+   * @deprecated Use setSchemaShape instead for better type inference
+   */
   setSchema(schema: ReferenceObject | SchemaObject | SchemaShape<S>, noRef?: boolean): this {
     const value: ReferenceObject | SchemaObject =
       schema instanceof SchemaShape ? (noRef ? schema.toObject() : schema.ref()) : schema;

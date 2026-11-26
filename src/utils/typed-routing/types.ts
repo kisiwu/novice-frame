@@ -2,7 +2,7 @@ import { GroupResponseShape } from '../../responses/typed-classes/GroupResponseS
 import { ResponseShape } from '../../responses/typed-classes/ResponseShape';
 import { InferRouteResponse } from '../../responses/typed-classes/helpers';
 import { DefaultTypeProvider, SchemaTypeProvider } from '../../responses/typed-classes/types';
-import type { Controller } from './controller';
+import type { Controller } from '@novice1/controller';
 import type { ErrorRequestHandler, RouteSettings } from '@novice1/routing';
 import type routing from '@novice1/routing';
 import type { StandardSchemaV1 } from '@standard-schema/spec';

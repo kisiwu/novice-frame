@@ -315,15 +315,25 @@ export const isAppSessionMiddleware = controller<any, any>(async (req, res, next
   return next();
 });
 
-export const isUserSessionMiddleware = controller<any, any>(async (req, res, next) => {
+export const isUserSessionMiddleware = controller<
+  any,
+  any
+  /*{
+    label: string;
+    message: string;
+    error: string;
+    error_description: string;
+  }*/
+>((req, res, next) => {
   const auth = (req as { auth?: Session }).auth;
   if (!auth?.user) {
-    return res.status(401).json({
+    res.status(401).json({
       label: 'Unauthorized',
       message: 'Missing session',
       error: 'unauthorized',
       error_description: 'Missing session',
     });
+    return;
   }
   return next();
 });

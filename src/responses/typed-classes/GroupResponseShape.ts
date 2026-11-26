@@ -1,14 +1,20 @@
+import type { ContextResponseShape } from './ContextResponseShape';
 import { ResponseShape } from './ResponseShape';
 import {
-  type BaseResponseUtil,
   GroupResponseUtil,
   type OpenAPIResponseObject as ResponseObject,
   type ReferenceObject,
 } from '@novice1/api-doc-generator';
 import extend from 'extend';
 
+/**
+ * Shapes extending BaseResponseUtil
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyGroupableShape = ContextResponseShape<any> | ResponseShape<any>;
+
 export class GroupResponseShape<
-  const TContexts extends BaseResponseUtil[] = BaseResponseUtil[],
+  const TContexts extends AnyGroupableShape[] = AnyGroupableShape[],
 > extends GroupResponseUtil {
   constructor(responseUtils: TContexts) {
     super(responseUtils);

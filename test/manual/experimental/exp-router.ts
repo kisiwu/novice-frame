@@ -12,22 +12,19 @@ import {
   getMessagesWithSensitiveData,
   updateMessageById,
 } from '../data';
+import { validationErrorResponse, ZodProvider } from './responses';
 import { type SchemaObject } from '@novice1/frame/docs';
 import { HttpError } from '@novice1/frame/errors';
 import {
   createWithSchema,
-  type SchemaTypeProvider,
   ResponseShape,
   MediaTypeShape,
   SchemaShape,
+  GroupResponseShape,
+  ContextResponseShape,
 } from '@novice1/frame/experimental';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
-import type { $ZodType } from 'zod/v4/core';
-
-interface ZodProvider extends SchemaTypeProvider {
-  readonly type: this['schema'] extends $ZodType ? z.infer<this['schema']> : unknown;
-}
 
 //#region Constants
 
@@ -83,7 +80,26 @@ The request body must include a "message" field of type string.
     onerror: (err, _req, res, _next) => {
       return res.status(400).json(err);
     },
-    responses: new ResponseShape()
+    responses: new GroupResponseShape([
+      new ResponseShape()
+        .setDescription('Post request successful')
+        .addMediaTypeShape(
+          'application/json',
+          new MediaTypeShape().setSchemaShape(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
+        )
+        .setCode(200),
+      new ContextResponseShape(validationErrorResponse).setCode(400),
+      //validationErrorResponse
+      /*
+      new ContextResponseShape(
+        new ResponseShape().setDescription('Post request successful').addMediaTypeShape(
+          'application/json',
+          new MediaTypeShape().setSchemaShape(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
+        )
+      ).setCode(200),
+      */
+      //new ContextResponseShape(validationErrorResponse).setCode(400),
+    ]) /*new ResponseShape()
       .setDescription('Post request successful')
       .addMediaTypeShape(
         'application/json',
@@ -95,7 +111,7 @@ The request body must include a "message" field of type string.
           schema: new SchemaShape('MessagePlainText', z.string()),
         }).setSchemaShape(new SchemaShape('MessagePlainText', z.string()), true) // a way to avoid using references in the schema
       )
-      .setCode(200),
+      .setCode(200),*/,
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
