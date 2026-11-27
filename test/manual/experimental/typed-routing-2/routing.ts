@@ -1,29 +1,14 @@
-import type {
-  RouterWithSchema,
-  SchemaControllerFor,
-  SchemaMethodSettings,
-  SchemaRouteSettings,
-  StandardValidatorSchema,
-} from './types';
+import { SchemaTypeFullProvider, StandardSchemaFullProvider } from './provider';
+import type { RouterWithSchema, SchemaMethodSettings, SchemaRouteSettings } from './types';
 import { controller } from '@novice1/controller';
-import type { StandardSchemaProvider, SchemaTypeProvider } from '@novice1/frame/experimental';
 import type { IRouter, RequestHandler } from '@novice1/routing';
 import routing from '@novice1/routing';
-
-export function defineSchemaController<
-  Refs extends StandardValidatorSchema = StandardValidatorSchema,
-  ResBody = unknown,
-  Locals extends Record<string, unknown> = Record<string, unknown>,
-  MetaResType = unknown,
->(v: SchemaControllerFor<Refs, ResBody, Locals, MetaResType>) {
-  return v;
-}
 
 //#region Factory
 
 const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'options'] as const;
 
-export interface CreateWithSchemaOptions<P extends SchemaTypeProvider = StandardSchemaProvider> {
+export interface CreateWithSchemaOptions<P extends SchemaTypeFullProvider = StandardSchemaFullProvider> {
   router?: IRouter;
   provider?: P;
 }
@@ -52,14 +37,14 @@ export interface CreateWithSchemaOptions<P extends SchemaTypeProvider = Standard
  * @param router
  * @returns
  */
-export function createWithSchema<P extends SchemaTypeProvider = StandardSchemaProvider>(
+export function createWithSchema<P extends SchemaTypeFullProvider = StandardSchemaFullProvider>(
   options?: CreateWithSchemaOptions<P>
 ): RouterWithSchema<P> {
   const router = options?.router ?? routing();
   const adder = {
     route(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      settings: SchemaRouteSettings<any, any, any, any, any>,
+      settings: SchemaRouteSettings<any, any, any, any, any, any>,
       ...handlers: unknown[]
     ) {
       const { method, schema, options, onerror, parameters, ...rest } = settings;
@@ -78,7 +63,7 @@ export function createWithSchema<P extends SchemaTypeProvider = StandardSchemaPr
         m,
         (
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          settings: SchemaMethodSettings<any, any, any, any, any>,
+          settings: SchemaMethodSettings<any, any, any, any, any, any>,
           ...handlers: unknown[]
         ) => wrapper.route({ ...settings, method: m }, ...handlers),
       ])
