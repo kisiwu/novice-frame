@@ -12,6 +12,8 @@ export interface ZodProvider extends SchemaTypeProvider {
   readonly type: this['schema'] extends $ZodType ? z.infer<this['schema']> : unknown;
 }
 
+export const zodProvider: ZodProvider = {} as ZodProvider;
+
 export const validationErrorSchema = new SchemaShape(
   'ValidationError',
   z.object({

@@ -51,6 +51,10 @@ export class MediaTypeShape<const S = unknown> extends MediaTypeUtil {
     return this;
   }
 
+  //@TODO: should extend a object that implements StandardJSONSchemaV1 instead of just unknown.
+  // that way the typing will also ensure the documentation generation is consistent with the schema type.
+  // 2 stones, 1 bird.
+  setSchema<TSchema = unknown>(schema: TSchema): MediaTypeShape<TSchema>;
   setSchema<TSchema = unknown>(schema: SchemaShape<TSchema>, noRef?: boolean): MediaTypeShape<TSchema>;
   setSchema(schema: ReferenceObject | SchemaObject, noRef?: boolean): this;
   setSchema(schema: ReferenceObject | SchemaObject | SchemaShape<S>, noRef?: boolean): this {

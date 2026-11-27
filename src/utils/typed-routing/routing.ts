@@ -1,3 +1,4 @@
+import type { StandardSchemaProvider, SchemaTypeProvider } from '../../responses/typed-classes/types';
 import type {
   RouterWithSchema,
   SchemaControllerFor,
@@ -19,9 +20,16 @@ export function defineSchemaController<
   return v;
 }
 
+export const standardSchemaProvider: StandardSchemaProvider = {} as StandardSchemaProvider;
+
 //#region Factory
 
 const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'options'] as const;
+
+export interface CreateWithSchemaOptions<P extends SchemaTypeProvider = StandardSchemaProvider> {
+  router?: IRouter;
+  provider?: P;
+}
 
 /**
  * Creates a wrapper around the given router that allows defining routes with schema validation.
@@ -47,7 +55,10 @@ const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'option
  * @param router
  * @returns
  */
-export function createWithSchema(router: IRouter = routing()): RouterWithSchema {
+export function createWithSchema<P extends SchemaTypeProvider = StandardSchemaProvider>(
+  options?: CreateWithSchemaOptions<P>
+): RouterWithSchema<P> {
+  const router = options?.router ?? routing();
   const adder = {
     route(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,7 +92,7 @@ export function createWithSchema(router: IRouter = routing()): RouterWithSchema 
     with: () => ({ ...adder }),
     getRouter: () => router,
   };
-  return wrapper as unknown as RouterWithSchema;
+  return wrapper as unknown as RouterWithSchema<P>;
 }
 
 //#endregion Factory

@@ -12,7 +12,7 @@ import {
   getMessagesWithSensitiveData,
   updateMessageById,
 } from '../data';
-import { validationErrorResponse, ZodProvider } from './responses';
+import { validationErrorResponse } from './responses';
 import { type SchemaObject } from '@novice1/frame/docs';
 import { HttpError } from '@novice1/frame/errors';
 import {
@@ -22,6 +22,8 @@ import {
   SchemaShape,
   GroupResponseShape,
   ContextResponseShape,
+  standardSchemaProvider,
+  type StandardSchemaProvider,
 } from '@novice1/frame/experimental';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
@@ -45,13 +47,25 @@ const resBodyMessageSchema = z
  */
 const resBodyListSchema = z.array(resBodyMessageSchema);
 
+// router with standard schema validation (for request validation) and ZodProvider (for response validation)
+//const router = createWithSchema<ZodProvider>();
+//const router = createWithSchema<ZodProvider>({ router: routing() });
+//const router = createWithSchema({ router: routing(), provider: zodProvider });
+
+// router with standard schema validation (for request validation) and StandardSchemaProvider (for response validation)
+//const router = createWithSchema<StandardSchemaProvider>();
+//const router = createWithSchema<StandardSchemaProvider>({ router: routing() });
+//const router = createWithSchema({ router: routing(), provider: standardSchemaProvider });
 const router = createWithSchema();
+
+// without type validation
+//const router = createWithSchema({ provider: { schema: {}, type: {} } }); // empty provider interface
 
 //#endregion Constants
 
 //#region Post
 
-router.with<ZodProvider>().post(
+router.with<{ userId?: string }>().post(
   {
     path: '/messages',
     name: 'Post a message',
@@ -90,7 +104,8 @@ The request body must include a "message" field of type string.
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
-  async (req) => {
+  async (req, res) => {
+    res.locals.userId = (req as unknown as { auth?: { userId?: string } }).auth?.userId;
     const {
       body: { message },
     } = req.validated();
@@ -104,7 +119,7 @@ The request body must include a "message" field of type string.
 //#region List
 resBodyListSchema;
 
-router.with<ZodProvider>().get(
+router.with().get(
   {
     path: '/messages',
     name: 'List messages',
@@ -142,7 +157,7 @@ router.with<ZodProvider>().get(
 //#region Get
 
 router
-  .with<ZodProvider>()
+  .with()
   .get(
     {
       path: '/messages/:id',
@@ -198,7 +213,7 @@ router
 
 //#region Update
 
-router.with<ZodProvider>().put(
+router.with().put(
   {
     path: '/messages/:id',
     name: 'Update a message',

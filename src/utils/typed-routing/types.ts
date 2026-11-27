@@ -1,7 +1,7 @@
-import { GroupResponseShape } from '../../responses/typed-classes/GroupResponseShape';
-import { ResponseShape } from '../../responses/typed-classes/ResponseShape';
-import { InferRouteResponse } from '../../responses/typed-classes/helpers';
-import { DefaultTypeProvider, SchemaTypeProvider } from '../../responses/typed-classes/types';
+import type { GroupResponseShape } from '../../responses/typed-classes/GroupResponseShape';
+import type { ResponseShape } from '../../responses/typed-classes/ResponseShape';
+import type { InferRouteResponse } from '../../responses/typed-classes/helpers';
+import type { DefaultTypeProvider, SchemaTypeProvider } from '../../responses/typed-classes/types';
 import type { Controller } from '@novice1/controller';
 import type { ErrorRequestHandler, RouteSettings } from '@novice1/routing';
 import type routing from '@novice1/routing';
@@ -265,10 +265,10 @@ export interface SchemaRouteAdder<P extends SchemaTypeProvider, Locals extends R
  * Represents a router that supports schema-based route definitions.
  * Provides methods to define routes with request validation and type-safe handlers.
  */
-export interface RouterWithSchema extends SchemaRouteAdder<
-  DefaultTypeProvider,
+export interface RouterWithSchema<P extends SchemaTypeProvider = DefaultTypeProvider> extends SchemaRouteAdder<
+  P,
   Record<string, unknown>,
-  RouterWithSchema
+  RouterWithSchema<P>
 > {
   /**
    * Returns an object that allows chaining route definitions with schema validation.
@@ -296,10 +296,11 @@ export interface RouterWithSchema extends SchemaRouteAdder<
    *   );
    * ```
    */
-  with<
-    P extends SchemaTypeProvider = DefaultTypeProvider,
-    Locals extends Record<string, unknown> = Record<string, unknown>,
-  >(): SchemaRouteAdder<P, Locals, RouterWithSchema>;
+  with<Locals extends Record<string, unknown> = Record<string, unknown>>(): SchemaRouteAdder<
+    P,
+    Locals,
+    RouterWithSchema<P>
+  >;
 
   /**
    * Returns the underlying router instance used by the schema-enabled router.

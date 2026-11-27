@@ -20,6 +20,7 @@
     [x] docs version (for openapi)
     [x] docs tag/folder (for openapi)
     [ ] multer and files validation functions
+    [ ] implement StandardJSONSchemaV1 support in experimental ResponseShape, MediaTypeShape, ... instead of just unknown and/or toJSONSchema() method
 
 [ ] to fix:
     [x] refreshDocs method: should remove routes from docs before adding again
