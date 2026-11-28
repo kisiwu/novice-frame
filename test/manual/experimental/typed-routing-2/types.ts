@@ -6,14 +6,13 @@ import type { ResponseShape } from '@novice1/frame/experimental';
 import type { InferRouteResponse } from '@novice1/frame/experimental';
 import type { ErrorRequestHandler, RouteSettings } from '@novice1/routing';
 import type routing from '@novice1/routing';
-import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type * as core from 'express-serve-static-core';
 import type { ParsedQs } from 'qs';
 
 export type ValidatedData<P extends SchemaTypeFullProvider, S extends RouteSchemaOf<P>> = {
   [
     K in keyof S & keyof RouteSchemaOf<P> as NonNullable<S[K]> extends SchemaTypeFullProvider['schemaBase'] ? K : never
-  ]: Apply<P, NonNullable<S[K]>>; //StandardSchemaV1.InferOutput<NonNullable<S[K]>>;
+  ]: Apply<P, NonNullable<S[K]>>;
 };
 
 export interface SchemaController<
@@ -50,9 +49,9 @@ export type SchemaControllerFor<
 
 //#region Factory
 
-type OutputOf<S, K extends string, Fallback> = S extends { [P in K]: infer T }
-  ? T extends StandardSchemaV1
-    ? StandardSchemaV1.InferOutput<T>
+type OutputOf<P extends SchemaTypeFullProvider, S, K extends string, Fallback> = S extends { [P in K]: infer T }
+  ? T extends P['schemaBase']
+    ? Apply<P, T>
     : Fallback
   : Fallback;
 
@@ -67,7 +66,7 @@ export type SchemaMethodSettings<
   MetaResType,
 > = RouteSettings<Path, unknown, ResBody, unknown, ParsedQs, Locals, MetaResType> & {
   schema: S;
-  options?: StandardSchemaV1.Options | undefined;
+  options?: P['options'] | undefined;
   onerror?: ErrorRequestHandler | undefined;
 };
 
@@ -88,10 +87,10 @@ export type SchemaHandlersFor<
   Locals extends Record<string, unknown>,
   MetaResType,
 > = SchemaController<
-  OutputOf<S, 'params', Path extends string ? core.RouteParameters<Path> : core.ParamsDictionary>,
+  OutputOf<P, S, 'params', Path extends string ? core.RouteParameters<Path> : core.ParamsDictionary>,
   ResBody,
-  OutputOf<S, 'body', unknown>,
-  OutputOf<S, 'query', ParsedQs>,
+  OutputOf<P, S, 'body', unknown>,
+  OutputOf<P, S, 'query', ParsedQs>,
   Locals,
   MetaResType,
   ValidatedData<P, S>
