@@ -1,4 +1,4 @@
-import { ValidatorKind } from '@novice1/controller/validator-helpers';
+import type { ValidatorKind } from '@novice1/controller/validator-helpers';
 import type { SchemaTypeProvider } from '@novice1/frame/experimental';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
@@ -16,3 +16,5 @@ export interface StandardSchemaFullProvider extends SchemaTypeFullProvider {
   readonly options: StandardSchemaV1.Options;
   readonly output: this['input'] extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<this['input']> : unknown;
 }
+
+export const standardSchemaFullProvider: StandardSchemaFullProvider = {} as StandardSchemaFullProvider;

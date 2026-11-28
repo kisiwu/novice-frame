@@ -1,8 +1,35 @@
-import { SchemaTypeFullProvider, StandardSchemaFullProvider } from './provider';
-import type { RouterWithSchema, SchemaMethodSettings, SchemaRouteSettings } from './types';
+import type { SchemaTypeFullProvider, StandardSchemaFullProvider } from './provider';
+import type {
+  DefineSchemaController,
+  RouterWithSchema,
+  SchemaControllerFor,
+  SchemaMethodSettings,
+  SchemaRouteSettings,
+} from './types';
 import { controller } from '@novice1/controller';
+import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
 import type { IRouter, RequestHandler } from '@novice1/routing';
 import routing from '@novice1/routing';
+
+/**
+ * This allows you to separate the controller logic from the route definition, making it easier to reuse and test controllers independently.
+ */
+export function defineSchemaController<
+  ResBody = unknown,
+  Locals extends Record<string, unknown> = Record<string, unknown>,
+  MetaResType = unknown,
+>() {
+  return function <
+    Refs extends RouteSchemaOf<StandardSchemaFullProvider> = RouteSchemaOf<StandardSchemaFullProvider>,
+  >(config: {
+    schema: Refs;
+    handler: SchemaControllerFor<StandardSchemaFullProvider, Refs, ResBody, Locals, MetaResType>;
+  }): { handler: SchemaControllerFor<StandardSchemaFullProvider, Refs, ResBody, Locals, MetaResType>; schema: Refs } {
+    return { handler: config.handler, schema: config.schema };
+  };
+}
+
+export const standardSchemaProvider: StandardSchemaFullProvider = {} as StandardSchemaFullProvider;
 
 //#region Factory
 
@@ -75,6 +102,36 @@ export function createWithSchema<P extends SchemaTypeFullProvider = StandardSche
     getRouter: () => router,
   };
   return wrapper as unknown as RouterWithSchema<P>;
+}
+
+/**
+ * Creates a typed `defineSchemaController` function using a TypeScript generic type provider.
+ *
+ * Ideal for TypeScript projects where you want to bind a schema provider at the type level
+ * without passing a runtime provider object.
+ *
+ * @template P - The schema type provider (e.g., `StandardSchemaFullProvider`).
+ * @returns A `defineSchemaController` function configured with the specified schema type inference.
+ *
+ * @example
+ * ```ts
+ * import { z } from 'zod/v4';
+ * import { createSchemaController, type StandardSchemaFullProvider } from 'your-package';
+ *
+ * const defineSchemaController = createSchemaController<StandardSchemaFullProvider>();
+ *
+ * const getUser = defineSchemaController({
+ *   params: z.object({ id: z.string() }),
+ *   handler: ({ params }) => ({ id: params.id }),
+ * });
+ * ```
+ */
+export function createSchemaController<
+  P extends SchemaTypeFullProvider = StandardSchemaFullProvider,
+>(): DefineSchemaController<P>;
+export function createSchemaController<P extends SchemaTypeFullProvider>(provider: P): DefineSchemaController<P>;
+export function createSchemaController<P extends SchemaTypeFullProvider>(_provider?: P): DefineSchemaController<P> {
+  return defineSchemaController as DefineSchemaController<P>;
 }
 
 //#endregion Factory

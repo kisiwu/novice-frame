@@ -1,6 +1,6 @@
-import { DefaultTypeFullProvider, SchemaTypeFullProvider } from './provider';
+import type { DefaultTypeFullProvider, SchemaTypeFullProvider } from './provider';
 import type { Controller } from '@novice1/controller';
-import { Apply, RouteSchemaOf } from '@novice1/controller/validator-helpers';
+import type { Apply, RouteSchemaOf, ValidatorKind } from '@novice1/controller/validator-helpers';
 import type { GroupResponseShape } from '@novice1/frame/experimental';
 import type { ResponseShape } from '@novice1/frame/experimental';
 import type { InferRouteResponse } from '@novice1/frame/experimental';
@@ -9,10 +9,11 @@ import type routing from '@novice1/routing';
 import type * as core from 'express-serve-static-core';
 import type { ParsedQs } from 'qs';
 
-export type ValidatedData<P extends SchemaTypeFullProvider, S extends RouteSchemaOf<P>> = {
-  [
-    K in keyof S & keyof RouteSchemaOf<P> as NonNullable<S[K]> extends SchemaTypeFullProvider['schemaBase'] ? K : never
-  ]: Apply<P, NonNullable<S[K]>>;
+export type ValidatedData<P extends ValidatorKind, S extends RouteSchemaOf<P>> = {
+  [K in keyof S & keyof RouteSchemaOf<P> as NonNullable<S[K]> extends ValidatorKind['schemaBase'] ? K : never]: Apply<
+    P,
+    NonNullable<S[K]>
+  >;
 };
 
 export interface SchemaController<
@@ -32,7 +33,7 @@ export interface SchemaController<
 }
 
 export type SchemaControllerFor<
-  P extends SchemaTypeFullProvider,
+  P extends ValidatorKind,
   Refs extends RouteSchemaOf<P>,
   ResBody = unknown,
   Locals extends Record<string, unknown> = Record<string, unknown>,
@@ -47,9 +48,21 @@ export type SchemaControllerFor<
   ValidatedData<P, Refs>
 >;
 
+export interface DefineSchemaController<P extends SchemaTypeFullProvider> {
+  <ResBody = unknown, Locals extends Record<string, unknown> = Record<string, unknown>, MetaResType = unknown>(): <
+    Refs extends RouteSchemaOf<P> = RouteSchemaOf<P>,
+  >(config: {
+    schema: Refs;
+    handler: SchemaControllerFor<P, Refs, ResBody, Locals, MetaResType>;
+  }) => {
+    handler: SchemaControllerFor<P, Refs, ResBody, Locals, MetaResType>;
+    schema: Refs;
+  };
+}
+
 //#region Factory
 
-type OutputOf<P extends SchemaTypeFullProvider, S, K extends string, Fallback> = S extends { [P in K]: infer T }
+type OutputOf<P extends ValidatorKind, S, K extends string, Fallback> = S extends { [P in K]: infer T }
   ? T extends P['schemaBase']
     ? Apply<P, T>
     : Fallback
@@ -59,7 +72,7 @@ export type RouterMethod = 'all' | 'get' | 'post' | 'put' | 'delete' | 'patch' |
 
 export type SchemaMethodSettings<
   Path,
-  P extends SchemaTypeFullProvider,
+  P extends ValidatorKind,
   S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,
@@ -72,7 +85,7 @@ export type SchemaMethodSettings<
 
 export type SchemaRouteSettings<
   Path,
-  P extends SchemaTypeFullProvider,
+  P extends ValidatorKind,
   S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,
@@ -81,7 +94,7 @@ export type SchemaRouteSettings<
 
 export type SchemaHandlersFor<
   Path,
-  P extends SchemaTypeFullProvider,
+  P extends ValidatorKind,
   S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,

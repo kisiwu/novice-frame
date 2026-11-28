@@ -1,7 +1,7 @@
 import { mySecurityShape } from './auth-code-oidc';
 import { config, scalarRouter } from './docs';
 //import router from './router';
-import router from './experimental/exp-router';
+import router from './experimental/exp-router-2';
 import { Frame } from '@novice1/frame';
 import { HttpError, HTTP_ERRORS } from '@novice1/frame/errors';
 import { createStandardValidator } from '@novice1/frame/routing';

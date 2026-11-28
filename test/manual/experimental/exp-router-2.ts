@@ -1,9 +1,17 @@
 import { isUserSessionMiddleware, mySecurityShape, requiredScopesMiddleware } from '../auth-code-oidc';
-import { addMessage, getMessages, getMessagesWithSensitiveData } from '../data';
+import {
+  addMessage,
+  deleteMessageById,
+  getMessageById,
+  getMessages,
+  getMessagesWithSensitiveData,
+  updateMessageById,
+} from '../data';
 import { validationErrorResponse } from './responses';
-import { createWithSchema } from './typed-routing-2/routing';
+import { createWithSchema, defineSchemaController, createSchemaController } from './typed-routing-2/routing';
 import { HttpError } from '@novice1/frame/errors';
 import { ResponseShape, SchemaShape, GroupResponseShape, ContextResponseShape } from '@novice1/frame/experimental';
+import routing from '@novice1/routing';
 import { z } from 'zod/v4';
 
 const router = createWithSchema();
@@ -18,6 +26,23 @@ const resBodyMessageSchema = z
     message: z.string(),
   })
   .strict();
+
+const reqBodyMessageSchema = z.object({ message: z.string() });
+
+// const defineController = createSchemaController();
+
+const { handler: postController } = defineSchemaController<{ id: string; message: string }>()({
+  schema: {
+    body: reqBodyMessageSchema,
+  },
+  handler: async (req) => {
+    const {
+      body: { message },
+    } = req.validated();
+    const value = await addMessage(message);
+    return value;
+  },
+});
 
 /**
  * Schema for the list of messages in the response body.
@@ -41,9 +66,7 @@ router.post(
         `,
     },
     schema: {
-      body: z.object({
-        message: z.string(),
-      }),
+      body: reqBodyMessageSchema,
     },
     onerror: (err, _req, res, _next) => {
       return res.status(400).json(err);
@@ -52,65 +75,189 @@ router.post(
       new ResponseShape()
         .setDescription('Post request successful')
         .addSchema('application/json', new SchemaShape('PostMessageResponse', resBodyMessageSchema), true)
-        /*
-            .addMediaType(
-              'application/json',
-              new MediaTypeShape().setSchema(new SchemaShape('PostMessageResponse', resBodyMessageSchema), true) // a way to avoid using references in the schema
-            )
-            */
         .setCode(200),
       new ContextResponseShape(validationErrorResponse).setCode(400),
     ]),
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
-  async (req, res) => {
+  async (req) => {
     const {
       body: { message },
     } = req.validated();
     const value = await addMessage(message);
     return value;
   }
+  //postController, // controller can be defined somewhere else, but generic types must be specified correctly
 );
 
 console.log(
   z
-    .preprocess(
-      (x: unknown) => (typeof x === 'string' && x.toLocaleLowerCase() === 'true' ? true : false),
-      z.boolean().meta({ description: 'Try to force getting sensitive data' }).optional()
-    )
+    .object({
+      issues: z.array(
+        z.object({
+          expected: z.string(),
+          code: z.string(),
+          path: z.array(z.string()),
+          message: z.string(),
+        })
+      ),
+      name: z.literal('ValidationError'), //@TODO: support 'const' ({ type: 'string', const: 'ValidationError' })
+    })
     .toJSONSchema()
 );
 
-router.get(
+router
+  .get(
+    {
+      path: '/messages',
+      name: 'List messages',
+      description: 'Retrieves all messages',
+      tags: ['Messages'],
+      schema: {
+        query: z.object({
+          search: z.string().min(2).optional(),
+          force: z.preprocess(
+            (x: unknown) => (typeof x === 'string' && x.toLocaleLowerCase() === 'true' ? true : false),
+            z.boolean().meta({ description: 'Try to force getting sensitive data' }).optional()
+          ),
+        }),
+      },
+      responses: new ResponseShape()
+        .setDescription('Get request successful')
+        .addSchema('application/json', resBodyListSchema)
+        .setCode(200),
+    },
+    async ({ method, originalUrl, validated }, res) => {
+      const {
+        query: { search, force },
+      } = validated();
+      const messages = force ? await getMessagesWithSensitiveData(search) : await getMessages(search);
+      const ok = resBodyListSchema.validate(messages);
+      if (ok) {
+        res.json(messages);
+        return;
+      }
+      throw new HttpError(`Response body validation failed at ${method.toUpperCase()} ${originalUrl}`);
+    }
+  )
+  .get(
+    {
+      path: '/messages/:id',
+      name: 'Get a message',
+      description: 'Retrieves a single message by ID',
+      tags: ['Messages'],
+      schema: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+      responses: new ResponseShape()
+        .setDescription('Get request successful')
+        .addSchema('application/json', resBodyMessageSchema)
+        .setCode(200),
+    },
+    async ({ method, originalUrl, params: { id } }) => {
+      const message = await getMessageById(id);
+      if (message) {
+        const ok = resBodyMessageSchema.validate(message);
+        if (!ok) {
+          throw new HttpError(`Response body validation failed at ${method.toUpperCase()} ${originalUrl}`);
+        }
+        return message;
+      }
+      throw new HttpError('Message not found', 404);
+    }
+  )
+  .get(
+    {
+      path: '/messages/:id/comments',
+      name: 'Get comments for a message',
+      description: 'Retrieves all comments for a single message by ID',
+      tags: ['Messages'],
+      auth: true,
+      parameters: {
+        security: mySecurityShape.toOpenAPISecurity(['read']),
+      },
+      schema: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+    },
+    isUserSessionMiddleware,
+    requiredScopesMiddleware(['read']),
+    () => {
+      throw new HttpError('Not implemented', 501);
+    }
+  );
+
+router.with().put(
   {
-    path: '/messages',
-    name: 'List messages',
-    description: 'Retrieves all messages',
+    path: '/messages/:id',
+    name: 'Update a message',
+    description: 'Updates a single message by ID',
     tags: ['Messages'],
+    auth: true,
+    parameters: {
+      security: mySecurityShape.toOpenAPISecurity(['write']),
+    },
     schema: {
-      query: z.object({
-        search: z.string().min(2).optional(),
-        force: z.preprocess(
-          (x: unknown) => (typeof x === 'string' && x.toLocaleLowerCase() === 'true' ? true : false),
-          z.boolean().meta({ description: 'Try to force getting sensitive data' }).optional()
-        ),
+      params: z.object({
+        id: z.string(),
+      }),
+      body: z.object({
+        message: z.string().min(1),
       }),
     },
     responses: new ResponseShape()
-      .setDescription('Get request successful')
-      .addSchema('application/json', resBodyListSchema)
+      .setDescription('Update request successful')
+      .addSchema('application/json', resBodyMessageSchema)
       .setCode(200),
   },
-  async ({ method, originalUrl, validated }) => {
+  isUserSessionMiddleware,
+  requiredScopesMiddleware(['write']),
+  async ({ params: { id }, validated }) => {
     const {
-      query: { search, force },
+      body: { message },
     } = validated();
-    const messages = force ? await getMessagesWithSensitiveData(search) : await getMessages(search);
-    const ok = resBodyListSchema.validate(messages);
-    if (ok) {
-      return messages;
+    const updated = await updateMessageById(id, message);
+    if (updated) {
+      return { id, message };
     }
-    throw new HttpError(`Response body validation failed at ${method.toUpperCase()} ${originalUrl}`);
+    throw new HttpError('Message not found', 404);
   }
 );
+
+router.delete(
+  {
+    path: '/messages/:id',
+    name: 'Delete a message',
+    description: 'Deletes a single message by ID',
+    tags: ['Messages'],
+    auth: true,
+    parameters: {
+      security: mySecurityShape.toOpenAPISecurity(['write']),
+    },
+    schema: {
+      params: z.object({
+        id: z.string(),
+      }),
+    },
+    responses: new ResponseShape()
+      .setDescription('Delete request successful')
+      .addSchema('application/json', {})
+      .setCode(200),
+  },
+  isUserSessionMiddleware,
+  requiredScopesMiddleware(['write']),
+  async ({ params: { id } }) => {
+    const deleted = await deleteMessageById(id);
+    if (deleted) {
+      return { id };
+    }
+    throw new HttpError('Message not found', 404);
+  }
+);
+
+export default routing().use('/api/v2', router.getRouter());
