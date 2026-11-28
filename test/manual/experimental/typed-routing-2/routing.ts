@@ -39,6 +39,7 @@ const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'option
 export interface CreateCustomRouterOptions<P extends SchemaTypeFullProvider = StandardSchemaFullProvider> {
   router?: IRouter;
   provider?: P;
+  validator?: routing.RequestHandler;
 }
 
 /**
@@ -70,6 +71,7 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
   options?: CreateCustomRouterOptions<P>
 ): RouterWithSchema<P> {
   const router = options?.router ?? routing();
+  const validator = options?.validator;
   const adder = {
     route(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -84,6 +86,9 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
         },
         ...(handlers as RequestHandler[]).map((h) => controller(h))
       );
+      if (validator) {
+        router.setValidatorsIfNone(validator);
+      }
       return wrapper;
     },
     ...Object.fromEntries(
@@ -102,7 +107,7 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
     with: () => ({ ...adder }),
     getRouter: () => router,
   };
-  return wrapper as unknown as RouterWithSchema<P>;
+  return wrapper as RouterWithSchema<P>;
 }
 
 /**
@@ -131,40 +136,7 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
  */
 export function createTypedRouter(options?: { router?: IRouter }): RouterWithSchema<StandardSchemaFullProvider> {
   const router = options?.router ?? routing();
-  router.setValidatorsIfNone(standardValidator);
-  const adder = {
-    route(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      settings: SchemaRouteSettings<any, any, any, any, any, any>,
-      ...handlers: unknown[]
-    ) {
-      const { method, schema, options, onerror, parameters, ...rest } = settings;
-      router[method](
-        {
-          ...rest,
-          parameters: { ...parameters, standardSchema: schema, standardValidatorOptions: options, onerror },
-        },
-        ...(handlers as RequestHandler[]).map((h) => controller(h))
-      );
-      return wrapper;
-    },
-    ...Object.fromEntries(
-      methods.map((m) => [
-        m,
-        (
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          settings: SchemaMethodSettings<any, any, any, any, any, any>,
-          ...handlers: unknown[]
-        ) => wrapper.route({ ...settings, method: m }, ...handlers),
-      ])
-    ),
-  };
-  const wrapper = {
-    ...adder,
-    with: () => ({ ...adder }),
-    getRouter: () => router,
-  };
-  return wrapper as RouterWithSchema<StandardSchemaFullProvider>;
+  return createCustomRouter<StandardSchemaFullProvider>({ router, validator: standardValidator });
 }
 
 /**
