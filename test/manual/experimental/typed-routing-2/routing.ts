@@ -1,4 +1,4 @@
-import type { SchemaTypeFullProvider, StandardSchemaFullProvider } from './provider';
+import type { DefaultTypeFullProvider, SchemaTypeFullProvider, StandardSchemaFullProvider } from './provider';
 import type {
   DefineSchemaController,
   RouterWithSchema,
@@ -13,7 +13,20 @@ import type { IRouter, RequestHandler } from '@novice1/routing';
 import routing from '@novice1/routing';
 
 /**
- * This allows you to separate the controller logic from the route definition, making it easier to reuse and test controllers independently.
+ * This allows you to separate the controller logic from the route definition,
+ * making it easier to reuse and test controllers independently.
+ *
+ * It uses standard schema to define the request.
+ *
+ * @example
+ * const { handler: getUser, schema: getUserSchema } = defineTypedController()({
+ *   schema: { params: z.object({ id: z.string() }) },
+ *   handler: async (req, res) => {
+ *     const { id } = req.params;
+ *     res.send({ id });
+ *   }
+ * });
+ *
  */
 export function defineTypedController<
   ResBody = unknown,
@@ -36,10 +49,31 @@ export const standardSchemaProvider: StandardSchemaFullProvider = {} as Standard
 
 const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'options'] as const;
 
-export interface CreateCustomRouterOptions<P extends SchemaTypeFullProvider = StandardSchemaFullProvider> {
+export interface CreateCustomRouterOptions<P extends SchemaTypeFullProvider> {
+  /**
+   * The underlying router instance to wrap.
+   * Defaults to a new router instance if not provided.
+   */
   router?: IRouter;
+  /**
+   * The schema provider used for validating requests.
+   */
   provider?: P;
+  /**
+   * The request handler used for validating requests.
+   * Defaults to undefined.
+   */
   validator?: routing.RequestHandler;
+  /**
+   * The key used to store the schema in the route settings.
+   * Defaults to 'customSchema'.
+   */
+  schemaKey?: string;
+  /**
+   * The key used to store the validator options in the route settings.
+   * Defaults to 'customValidatorOptions'.
+   */
+  optionsKey?: string;
 }
 
 /**
@@ -50,7 +84,7 @@ export interface CreateCustomRouterOptions<P extends SchemaTypeFullProvider = St
  * Example usage:
  * ```ts
  * myRouter.setValidators(standardValidator);
- * const routerWithSchema = createCustomRouter({ router: myRouter, provider: standardSchemaProvider });
+ * const routerWithSchema = createCustomRouter({ router: myRouter, provider: standardSchemaProvider, validator: standardValidator });
  *
  * routerWithSchema.route(
  *   {
@@ -67,11 +101,13 @@ export interface CreateCustomRouterOptions<P extends SchemaTypeFullProvider = St
  * @param router
  * @returns
  */
-export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSchemaFullProvider>(
+export function createCustomRouter<P extends SchemaTypeFullProvider = DefaultTypeFullProvider>(
   options?: CreateCustomRouterOptions<P>
 ): RouterWithSchema<P> {
   const router = options?.router ?? routing();
   const validator = options?.validator;
+  const schemaKey = options?.schemaKey ?? 'customSchema';
+  const optionsKey = options?.optionsKey ?? 'customValidatorOptions';
   const adder = {
     route(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -82,7 +118,7 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
       router[method](
         {
           ...rest,
-          parameters: { ...parameters, standardSchema: schema, standardValidatorOptions: options, onerror },
+          parameters: { ...parameters, [schemaKey]: schema, [optionsKey]: options, onerror },
         },
         ...(handlers as RequestHandler[]).map((h) => controller(h))
       );
@@ -115,7 +151,7 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
  * The returned wrapper provides a `.route()` method for defining routes with schema validation,
  * a `.with()` method for chaining route definitions, and a `.getRouter()` method to retrieve the original router.
  *
- * Example usage:
+ * @example
  * ```ts
  * const router = createTypedRouter(myRouter);
  *
@@ -136,7 +172,12 @@ export function createCustomRouter<P extends SchemaTypeFullProvider = StandardSc
  */
 export function createTypedRouter(options?: { router?: IRouter }): RouterWithSchema<StandardSchemaFullProvider> {
   const router = options?.router ?? routing();
-  return createCustomRouter<StandardSchemaFullProvider>({ router, validator: standardValidator });
+  return createCustomRouter<StandardSchemaFullProvider>({
+    router,
+    validator: standardValidator,
+    schemaKey: 'standardSchema',
+    optionsKey: 'standardValidatorOptions',
+  });
 }
 
 /**
@@ -151,12 +192,12 @@ export function createTypedRouter(options?: { router?: IRouter }): RouterWithSch
  * @example
  * ```ts
  * import { z } from 'zod/v4';
- * import { createControllerDefiner, type StandardSchemaFullProvider } from 'your-package';
+ * import { createControllerDefiner, type StandardSchemaFullProvider } from '@novice1/frame/experimental';
  *
  * const defineTypedController = createControllerDefiner<StandardSchemaFullProvider>();
  *
- * const getUser = defineTypedController({
- *   params: z.object({ id: z.string() }),
+ * const { handler: getUser, schema: getUserSchema } = defineTypedController()({
+ *   schema: { params: z.object({ id: z.string() }) },
  *   handler: ({ params }) => ({ id: params.id }),
  * });
  * ```

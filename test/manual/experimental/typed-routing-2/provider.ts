@@ -8,6 +8,7 @@ export interface DefaultTypeFullProvider extends SchemaTypeFullProvider {
   readonly type: unknown;
   readonly schemaBase: unknown;
   readonly options: unknown;
+  readonly output: unknown;
 }
 
 export interface StandardSchemaFullProvider extends SchemaTypeFullProvider {
