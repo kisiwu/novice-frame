@@ -8,13 +8,18 @@ import {
   updateMessageById,
 } from '../data';
 import { validationErrorResponse } from './responses';
-import { createWithSchema, defineSchemaController, createSchemaController } from './typed-routing-2/routing';
+import {
+  createTypedRouter,
+  defineTypedController,
+  createControllerDefiner,
+  standardSchemaProvider,
+} from './typed-routing-2/routing';
 import { HttpError } from '@novice1/frame/errors';
 import { ResponseShape, SchemaShape, GroupResponseShape, ContextResponseShape } from '@novice1/frame/experimental';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
 
-const router = createWithSchema();
+const router = createTypedRouter();
 
 /**
  * Schema for a single message in the response body.
@@ -29,18 +34,31 @@ const resBodyMessageSchema = z
 
 const reqBodyMessageSchema = z.object({ message: z.string() });
 
-// const defineController = createSchemaController();
-
-const { handler: postController } = defineSchemaController<{ id: string; message: string }>()({
+// 1. Define standalone controller (Standard Schema default)
+const { handler: postController } = defineTypedController<{ id: string; message: string }>()({
   schema: {
     body: reqBodyMessageSchema,
   },
-  handler: async (req) => {
+  handler: (req) => {
     const {
       body: { message },
     } = req.validated();
-    const value = await addMessage(message);
-    return value;
+    console.log('postController:', message);
+    return addMessage(message);
+  },
+});
+
+// 2. Custom provider factory -> returns a definer
+// optional provider, by default uses the standard schema provider
+const defineController = createControllerDefiner(standardSchemaProvider);
+const { handler: postController2 } = defineController<{ id: string; message: string }>()({
+  schema: { body: reqBodyMessageSchema },
+  handler: (req) => {
+    const {
+      body: { message },
+    } = req.validated();
+    console.log('postController2:', message);
+    return addMessage(message);
   },
 });
 
@@ -81,6 +99,7 @@ router.post(
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),
+
   async (req) => {
     const {
       body: { message },
@@ -88,7 +107,7 @@ router.post(
     const value = await addMessage(message);
     return value;
   }
-  //postController, // controller can be defined somewhere else, but generic types must be specified correctly
+  //postController // controller can be defined somewhere else, and generic types must be specified correctly to match the request and response schemas
 );
 
 console.log(
