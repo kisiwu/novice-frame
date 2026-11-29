@@ -1,4 +1,4 @@
-import { StandardRouteTypeProvider } from '../../providers/providers';
+import type { StandardRouteTypeProvider } from './providers';
 import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
 import type { Request } from '@novice1/routing';
 import type { StandardSchemaV1 } from '@standard-schema/spec';

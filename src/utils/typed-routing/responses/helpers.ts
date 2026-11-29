@@ -1,4 +1,4 @@
-import type { ResolveSchema, ResponseTypeProvider } from '../../providers/providers';
+import type { ResolveSchema, ResponseTypeProvider } from '../providers';
 import type { ContextResponseShape } from './ContextResponseShape';
 import type { GroupResponseShape } from './GroupResponseShape';
 import type { ResponseShape } from './ResponseShape';

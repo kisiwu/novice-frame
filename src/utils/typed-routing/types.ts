@@ -1,7 +1,7 @@
-import type { DefaultRouteTypeProvider, RouteTypeProvider } from '../../providers/providers';
-import type { GroupResponseShape } from '../../responses/typed-classes/GroupResponseShape';
-import type { ResponseShape } from '../../responses/typed-classes/ResponseShape';
-import type { InferRouteResponse } from '../../responses/typed-classes/helpers';
+import type { DefaultRouteTypeProvider, RouteTypeProvider } from './providers';
+import type { GroupResponseShape } from './responses/GroupResponseShape';
+import type { ResponseShape } from './responses/ResponseShape';
+import type { InferRouteResponse } from './responses/helpers';
 import type { Controller } from '@novice1/controller';
 import type { Apply, RouteSchemaOf, ValidatorKind } from '@novice1/controller/validator-helpers';
 import type { ErrorRequestHandler, RouteSettings } from '@novice1/routing';

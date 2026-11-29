@@ -44,6 +44,6 @@ export interface StandardRouteTypeProvider extends RouteTypeProvider {
   readonly output: this['input'] extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<this['input']> : unknown;
 }
 
-export const standardSchemaReqResProvider: StandardRouteTypeProvider = {} as StandardRouteTypeProvider;
+export const standardRouteTypeProvider: StandardRouteTypeProvider = {} as StandardRouteTypeProvider;
 
 //#endregion Route Type Providers (for ValidatorKind and Response Types)

@@ -1,4 +1,4 @@
-import type { DefaultRouteTypeProvider, RouteTypeProvider, StandardRouteTypeProvider } from '../../providers/providers';
+import type { DefaultRouteTypeProvider, RouteTypeProvider, StandardRouteTypeProvider } from './providers';
 import type {
   DefineSchemaController,
   RouterWithSchema,
