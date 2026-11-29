@@ -1,3 +1,4 @@
+import { messageListResponseShape, messageResponseShape, resBodyMessageSchemaShape } from './experimental/exp-router-2';
 import { validationErrorResponse, validationErrorSchema } from './experimental/responses';
 import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper';
 import { DocsShape } from '@novice1/frame/docs';
@@ -33,8 +34,8 @@ export const config = new DocsShape()
     helperSchemaProperty: 'standardSchema',
     version: '3.1.1',
   })
-  .setSchemas([validationErrorSchema])
-  .setResponses(new GroupResponseShape([validationErrorResponse]))
+  .setSchemas([validationErrorSchema, resBodyMessageSchemaShape])
+  .setResponses(new GroupResponseShape([validationErrorResponse, messageResponseShape, messageListResponseShape]))
   .setRedocOptions({
     // works out of the box with Redoc
     enabled: true,

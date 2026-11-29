@@ -8,6 +8,7 @@ import {
   updateMessageById,
 } from '../data';
 import { validationErrorResponse } from './responses';
+import { schemaShapeOverride } from './shapes-helpers';
 import {
   createTypedRouter,
   defineTypedController,
@@ -30,7 +31,32 @@ const resBodyMessageSchema = z
     id: z.string(),
     message: z.string(),
   })
-  .strict();
+  .strict()
+  .meta({ id: 'MessageSchema' });
+
+export const resBodyMessageSchemaShape = new SchemaShape('MessageSchema', resBodyMessageSchema, {
+  override: schemaShapeOverride,
+});
+
+export const messageResponseShape = new ResponseShape('MessageResponse')
+  .setDescription('Single message response')
+  .addSchema('application/json', resBodyMessageSchemaShape);
+
+/**
+ * Schema for the list of messages in the response body.
+ * This ensures that each message in the list conforms to the single message schema.
+ */
+const resBodyListSchema = z.array(resBodyMessageSchema);
+
+export const messageListResponseShape = new ResponseShape('MessageListResponse')
+  .setDescription('List of messages response')
+  .addSchema(
+    'application/json',
+    new SchemaShape('MessageListSchema', resBodyListSchema, {
+      override: schemaShapeOverride,
+    }),
+    true
+  );
 
 const reqBodyMessageSchema = z.object({ message: z.string() });
 
@@ -62,12 +88,6 @@ const { handler: postController2 } = defineController<{ id: string; message: str
   },
 });
 
-/**
- * Schema for the list of messages in the response body.
- * This ensures that each message in the list conforms to the single message schema.
- */
-const resBodyListSchema = z.array(resBodyMessageSchema);
-
 router.post(
   {
     path: '/messages',
@@ -90,10 +110,13 @@ router.post(
       return res.status(400).json(err);
     },
     responses: new GroupResponseShape([
+      new ContextResponseShape(messageResponseShape).setCode(200),
+      /*
       new ResponseShape()
         .setDescription('Post request successful')
         .addSchema('application/json', new SchemaShape('PostMessageResponse', resBodyMessageSchema), true)
         .setCode(200),
+        */
       new ContextResponseShape(validationErrorResponse).setCode(400),
     ]),
   },
@@ -108,22 +131,6 @@ router.post(
     return value;
   }
   //postController // controller can be defined somewhere else, and generic types must be specified correctly to match the request and response schemas
-);
-
-console.log(
-  z
-    .object({
-      issues: z.array(
-        z.object({
-          expected: z.string(),
-          code: z.string(),
-          path: z.array(z.string()),
-          message: z.string(),
-        })
-      ),
-      name: z.literal('ValidationError'), //@TODO: support 'const' ({ type: 'string', const: 'ValidationError' })
-    })
-    .toJSONSchema()
 );
 
 router
@@ -142,10 +149,7 @@ router
           ),
         }),
       },
-      responses: new ResponseShape()
-        .setDescription('Get request successful')
-        .addSchema('application/json', resBodyListSchema)
-        .setCode(200),
+      responses: new GroupResponseShape([new ContextResponseShape(messageListResponseShape).setCode(200)]),
     },
     async ({ method, originalUrl, validated }, res) => {
       const {
@@ -171,10 +175,12 @@ router
           id: z.string(),
         }),
       },
-      responses: new ResponseShape()
+      responses: new GroupResponseShape([new ContextResponseShape(messageResponseShape).setCode(200)]),
+      /*new ResponseShape()
         .setDescription('Get request successful')
-        .addSchema('application/json', resBodyMessageSchema)
+        .addSchema('application/json', resBodyMessageSchemaShape)
         .setCode(200),
+        */
     },
     async ({ method, originalUrl, params: { id } }) => {
       const message = await getMessageById(id);
@@ -229,10 +235,12 @@ router.with().put(
         message: z.string().min(1),
       }),
     },
-    responses: new ResponseShape()
+    responses: new ContextResponseShape(messageResponseShape).setCode(200),
+    /*new ResponseShape()
       .setDescription('Update request successful')
-      .addSchema('application/json', resBodyMessageSchema)
+      .addSchema('application/json', new SchemaShape('ResBodyMessage', resBodyMessageSchema))
       .setCode(200),
+      */
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),

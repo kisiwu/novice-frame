@@ -1,3 +1,4 @@
+import { isStandardJSONSchemaV1, type JsonSchemaOutput, toJsonSchemaOutput } from './toJsonSchemaOutput';
 import type { ReferenceObject, SchemaObject, SchemaObject3_0, SchemaObject3_1 } from '@novice1/api-doc-generator';
 import extend from 'extend';
 
@@ -52,13 +53,26 @@ export interface SchemaShapeObject
   properties?: Record<string, SchemaObject | ReferenceObject | ISchemaShape>;
 }
 
+/**
+ * Options for customizing the schema shape.
+ */
+export interface SchemaShapeOptions<S = unknown> {
+  /**
+   * Override the default schema shape with a custom schema object or a function that returns a schema object.
+   */
+  override?: SchemaShapeObject | ((schema: JsonSchemaOutput<S>) => SchemaShapeObject);
+}
+
+/**
+ * Represents a schema shape that can be used to define and manipulate JSON schema objects.
+ */
 export class SchemaShape<const S = unknown> implements ISchemaShape {
   protected name: string;
   protected schema: SchemaObject = {};
 
-  constructor(name: string, schema?: SchemaShapeObject | S) {
+  constructor(name: string, schema?: SchemaShapeObject | S, options?: SchemaShapeOptions<S>) {
     this.name = name;
-    this.setSchema(schema);
+    this.setSchema(schema, options);
   }
 
   private _convertOneShape(v: SchemaObject | ReferenceObject | ISchemaShape): SchemaObject | ReferenceObject {
@@ -114,10 +128,20 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
     return this.name;
   }
 
-  setSchema<const S = unknown>(schema: SchemaShapeObject | S): SchemaShape<S> {
+  setSchema<const S = unknown>(schema: S, options?: SchemaShapeOptions<S>): SchemaShape<S>;
+  setSchema(schema: SchemaShapeObject): this;
+  setSchema<const S = unknown>(schema: SchemaShapeObject | S, options?: SchemaShapeOptions<S>): SchemaShape<S> {
     if (schema) {
-      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
-        this._setSchema(schema.toJSONSchema());
+      if (isStandardJSONSchemaV1(schema)) {
+        if (options?.override) {
+          const overrideSchema =
+            typeof options.override === 'function'
+              ? options.override(toJsonSchemaOutput(schema) as JsonSchemaOutput<typeof schema>)
+              : options.override;
+          this._setSchema(overrideSchema);
+          return this;
+        }
+        this._setSchema(toJsonSchemaOutput(schema));
       } else {
         this._setSchema(schema);
       }

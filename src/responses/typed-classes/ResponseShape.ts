@@ -1,5 +1,6 @@
 import { MediaTypeShape, type MediaTypeShapeConfig } from './MediaTypeShape';
 import { SchemaShape } from './SchemaShape';
+import { isStandardJSONSchemaV1, toJsonSchemaOutput } from './toJsonSchemaOutput';
 import {
   type IOpenAPIResponseContext,
   ResponseUtil,
@@ -81,8 +82,8 @@ export class ResponseShape<TSchemaMap extends Record<string, any> = object> exte
     if (schema instanceof SchemaShape) {
       mediaTypeShape.setSchema<S>(schema, noRef);
     } else if (schema) {
-      if (typeof schema === 'object' && 'toJSONSchema' in schema && typeof schema.toJSONSchema === 'function') {
-        mediaTypeShape.setSchema(schema.toJSONSchema(), noRef);
+      if (isStandardJSONSchemaV1(schema)) {
+        mediaTypeShape.setSchema(toJsonSchemaOutput(schema), noRef);
       } else {
         mediaTypeShape.setSchema(schema, noRef);
       }
