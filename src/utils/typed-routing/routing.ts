@@ -6,9 +6,9 @@ import type {
   SchemaMethodSettings,
   SchemaRouteSettings,
 } from './types';
+import { standardValidator } from './validator';
 import { controller } from '@novice1/controller';
 import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
-import { standardValidator } from '@novice1/frame/experimental';
 import type { IRouter, RequestHandler } from '@novice1/routing';
 import routing from '@novice1/routing';
 
