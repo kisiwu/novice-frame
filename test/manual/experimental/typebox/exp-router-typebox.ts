@@ -92,6 +92,7 @@ router.post(
     onerror: (err, _req, res, _next) => {
       return res.status(400).json(err);
     },
+    options: { decode: true },
     responses: new GroupResponseShape([
       new ContextResponseShape(messageResponseShape).setCode(200),
       /*
@@ -139,9 +140,9 @@ router
       try {
         const decodedMessages = Value.Decode(resBodyListSchema, messages);
         res.json(decodedMessages);
-      } catch (err) {}
-
-      throw new HttpError(`Response body validation failed at ${method.toUpperCase()} ${originalUrl}`);
+      } catch (err) {
+        throw new HttpError(`Response body validation failed at ${method.toUpperCase()} ${originalUrl}`);
+      }
     }
   )
   .get(
