@@ -1,3 +1,5 @@
+export * from './providers/providers';
+
 // Responses
 
 export * from './responses/typed-classes/ContextResponseShape';
@@ -7,7 +9,6 @@ export * from './responses/typed-classes/helpers';
 export * from './responses/typed-classes/MediaTypeShape';
 export * from './responses/typed-classes/ResponseShape';
 export * from './responses/typed-classes/SchemaShape';
-export * from './responses/typed-classes/types';
 
 // routing
 export * from '@novice1/controller';

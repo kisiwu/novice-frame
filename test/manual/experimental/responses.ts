@@ -1,10 +1,4 @@
-import {
-  createWithSchema,
-  type SchemaTypeProvider,
-  ResponseShape,
-  MediaTypeShape,
-  SchemaShape,
-} from '@novice1/frame/experimental';
+import { type SchemaTypeProvider, ResponseShape, MediaTypeShape, SchemaShape } from '@novice1/frame/experimental';
 import { z } from 'zod/v4';
 import type { $ZodType } from 'zod/v4/core';
 

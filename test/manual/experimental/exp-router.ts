@@ -16,7 +16,7 @@ import { validationErrorResponse } from './responses';
 import { type SchemaObject } from '@novice1/frame/docs';
 import { HttpError } from '@novice1/frame/errors';
 import {
-  createWithSchema,
+  createTypedRouter,
   ResponseShape,
   MediaTypeShape,
   SchemaShape,
@@ -56,7 +56,7 @@ const resBodyListSchema = z.array(resBodyMessageSchema);
 //const router = createWithSchema<StandardSchemaProvider>();
 //const router = createWithSchema<StandardSchemaProvider>({ router: routing() });
 //const router = createWithSchema({ router: routing(), provider: standardSchemaProvider });
-const router = createWithSchema();
+const router = createTypedRouter();
 
 // without type validation
 //const router = createWithSchema({ provider: { schema: {}, type: {} } }); // empty provider interface

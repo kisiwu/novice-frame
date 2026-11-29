@@ -1,7 +1,7 @@
+import type { ResolveSchema, SchemaTypeProvider } from '../../providers/providers';
 import type { ContextResponseShape } from './ContextResponseShape';
 import type { GroupResponseShape } from './GroupResponseShape';
 import type { ResponseShape } from './ResponseShape';
-import type { ResolveSchema, SchemaTypeProvider } from './types';
 
 // Type helpers to unwrap ResponseShape, ContextResponseShape, or GroupResponseShape
 export type ExtractFromResponse<P extends SchemaTypeProvider, TRes> =

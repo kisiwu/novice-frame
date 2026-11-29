@@ -1,27 +1,19 @@
+import type { DefaultTypeReqResProvider, SchemaTypeReqResProvider } from '../../providers/providers';
 import type { GroupResponseShape } from '../../responses/typed-classes/GroupResponseShape';
 import type { ResponseShape } from '../../responses/typed-classes/ResponseShape';
 import type { InferRouteResponse } from '../../responses/typed-classes/helpers';
-import type { DefaultTypeProvider, SchemaTypeProvider } from '../../responses/typed-classes/types';
 import type { Controller } from '@novice1/controller';
+import type { Apply, RouteSchemaOf, ValidatorKind } from '@novice1/controller/validator-helpers';
 import type { ErrorRequestHandler, RouteSettings } from '@novice1/routing';
 import type routing from '@novice1/routing';
-import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type * as core from 'express-serve-static-core';
 import type { ParsedQs } from 'qs';
 
-export type StandardValidatorSchema = {
-  body?: StandardSchemaV1 | undefined;
-  headers?: StandardSchemaV1 | undefined;
-  cookies?: StandardSchemaV1 | undefined;
-  params?: StandardSchemaV1 | undefined;
-  query?: StandardSchemaV1 | undefined;
-  files?: StandardSchemaV1 | undefined;
-};
-
-export type ValidatedData<S extends StandardValidatorSchema> = {
-  [
-    K in keyof S & keyof StandardValidatorSchema as NonNullable<S[K]> extends StandardSchemaV1 ? K : never
-  ]: StandardSchemaV1.InferOutput<NonNullable<S[K]>>;
+export type ValidatedData<P extends ValidatorKind, S extends RouteSchemaOf<P>> = {
+  [K in keyof S & keyof RouteSchemaOf<P> as NonNullable<S[K]> extends ValidatorKind['schemaBase'] ? K : never]: Apply<
+    P,
+    NonNullable<S[K]>
+  >;
 };
 
 export interface SchemaController<
@@ -41,25 +33,38 @@ export interface SchemaController<
 }
 
 export type SchemaControllerFor<
-  Refs extends StandardValidatorSchema = StandardValidatorSchema,
+  P extends ValidatorKind,
+  Refs extends RouteSchemaOf<P>,
   ResBody = unknown,
   Locals extends Record<string, unknown> = Record<string, unknown>,
   MetaResType = unknown,
 > = SchemaController<
-  Refs extends { params: StandardSchemaV1 } ? StandardSchemaV1.InferOutput<Refs['params']> : core.ParamsDictionary,
+  Refs extends { params: P['schemaBase'] } ? Apply<P, Refs['params']> : core.ParamsDictionary,
   ResBody,
-  Refs extends { body: StandardSchemaV1 } ? StandardSchemaV1.InferOutput<Refs['body']> : unknown,
+  Refs extends { body: P['schemaBase'] } ? Apply<P, Refs['body']> : unknown,
   ParsedQs,
   Locals,
   MetaResType,
-  ValidatedData<Refs>
+  ValidatedData<P, Refs>
 >;
+
+export interface DefineSchemaController<P extends SchemaTypeReqResProvider> {
+  <ResBody = unknown, Locals extends Record<string, unknown> = Record<string, unknown>, MetaResType = unknown>(): <
+    Refs extends RouteSchemaOf<P> = RouteSchemaOf<P>,
+  >(config: {
+    schema: Refs;
+    handler: SchemaControllerFor<P, Refs, ResBody, Locals, MetaResType>;
+  }) => {
+    handler: SchemaControllerFor<P, Refs, ResBody, Locals, MetaResType>;
+    schema: Refs;
+  };
+}
 
 //#region Factory
 
-type OutputOf<S, K extends string, Fallback> = S extends { [P in K]: infer T }
-  ? T extends StandardSchemaV1
-    ? StandardSchemaV1.InferOutput<T>
+type OutputOf<P extends ValidatorKind, S, K extends string, Fallback> = S extends { [P in K]: infer T }
+  ? T extends P['schemaBase']
+    ? Apply<P, T>
     : Fallback
   : Fallback;
 
@@ -67,197 +72,200 @@ export type RouterMethod = 'all' | 'get' | 'post' | 'put' | 'delete' | 'patch' |
 
 export type SchemaMethodSettings<
   Path,
-  S extends StandardValidatorSchema,
+  P extends ValidatorKind,
+  S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,
   MetaResType,
 > = RouteSettings<Path, unknown, ResBody, unknown, ParsedQs, Locals, MetaResType> & {
   schema: S;
-  options?: StandardSchemaV1.Options | undefined;
+  options?: P['options'] | undefined;
   onerror?: ErrorRequestHandler | undefined;
 };
 
 export type SchemaRouteSettings<
   Path,
-  S extends StandardValidatorSchema,
+  P extends ValidatorKind,
+  S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,
   MetaResType,
-> = SchemaMethodSettings<Path, S, ResBody, Locals, MetaResType> & { method: RouterMethod };
+> = SchemaMethodSettings<Path, P, S, ResBody, Locals, MetaResType> & { method: RouterMethod };
 
 export type SchemaHandlersFor<
   Path,
-  S extends StandardValidatorSchema,
+  P extends ValidatorKind,
+  S extends RouteSchemaOf<P>,
   ResBody,
   Locals extends Record<string, unknown>,
   MetaResType,
 > = SchemaController<
-  OutputOf<S, 'params', Path extends string ? core.RouteParameters<Path> : core.ParamsDictionary>,
+  OutputOf<P, S, 'params', Path extends string ? core.RouteParameters<Path> : core.ParamsDictionary>,
   ResBody,
-  OutputOf<S, 'body', unknown>,
-  OutputOf<S, 'query', ParsedQs>,
+  OutputOf<P, S, 'body', unknown>,
+  OutputOf<P, S, 'query', ParsedQs>,
   Locals,
   MetaResType,
-  ValidatedData<S>
+  ValidatedData<P, S>
 >[];
 
 /**
  * Represents an object that can add schema-based routes to a router.
  * Provides the `route` method to define routes with request validation and type-safe handlers.
  */
-export interface SchemaRouteAdder<P extends SchemaTypeProvider, Locals extends Record<string, unknown>, Next> {
+export interface SchemaRouteAdder<P extends SchemaTypeReqResProvider, Locals extends Record<string, unknown>, Next> {
   route<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaRouteSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaRouteSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   route<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaRouteSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaRouteSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   all<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   all<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   head<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   head<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   get<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   get<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   post<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   post<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   put<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   put<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   delete<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   delete<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   patch<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   patch<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   options<
     Path extends string,
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<Path, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<Path, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
   options<
-    S extends StandardValidatorSchema,
+    S extends RouteSchemaOf<P>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     MetaResType extends GroupResponseShape<any> | ResponseShape<any>,
   >(
-    settings: SchemaMethodSettings<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
-    ...handlers: SchemaHandlersFor<core.PathParams, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
+    settings: SchemaMethodSettings<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>,
+    ...handlers: SchemaHandlersFor<core.PathParams, P, S, InferRouteResponse<P, MetaResType>, Locals, MetaResType>
   ): Next;
 }
 
@@ -265,11 +273,9 @@ export interface SchemaRouteAdder<P extends SchemaTypeProvider, Locals extends R
  * Represents a router that supports schema-based route definitions.
  * Provides methods to define routes with request validation and type-safe handlers.
  */
-export interface RouterWithSchema<P extends SchemaTypeProvider = DefaultTypeProvider> extends SchemaRouteAdder<
-  P,
-  Record<string, unknown>,
-  RouterWithSchema<P>
-> {
+export interface RouterWithSchema<
+  P extends SchemaTypeReqResProvider = DefaultTypeReqResProvider,
+> extends SchemaRouteAdder<P, Record<string, unknown>, RouterWithSchema<P>> {
   /**
    * Returns an object that allows chaining route definitions with schema validation.
    * Use `.with<ResBody, Locals, MetaResType>()` to specify the types for the route handlers.
