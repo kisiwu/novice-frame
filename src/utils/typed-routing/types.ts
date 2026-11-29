@@ -1,4 +1,4 @@
-import type { DefaultTypeReqResProvider, SchemaTypeReqResProvider } from '../../providers/providers';
+import type { DefaultRouteTypeProvider, RouteTypeProvider } from '../../providers/providers';
 import type { GroupResponseShape } from '../../responses/typed-classes/GroupResponseShape';
 import type { ResponseShape } from '../../responses/typed-classes/ResponseShape';
 import type { InferRouteResponse } from '../../responses/typed-classes/helpers';
@@ -48,7 +48,7 @@ export type SchemaControllerFor<
   ValidatedData<P, Refs>
 >;
 
-export interface DefineSchemaController<P extends SchemaTypeReqResProvider> {
+export interface DefineSchemaController<P extends RouteTypeProvider> {
   <ResBody = unknown, Locals extends Record<string, unknown> = Record<string, unknown>, MetaResType = unknown>(): <
     Refs extends RouteSchemaOf<P> = RouteSchemaOf<P>,
   >(config: {
@@ -113,7 +113,7 @@ export type SchemaHandlersFor<
  * Represents an object that can add schema-based routes to a router.
  * Provides the `route` method to define routes with request validation and type-safe handlers.
  */
-export interface SchemaRouteAdder<P extends SchemaTypeReqResProvider, Locals extends Record<string, unknown>, Next> {
+export interface SchemaRouteAdder<P extends RouteTypeProvider, Locals extends Record<string, unknown>, Next> {
   route<
     Path extends string,
     S extends RouteSchemaOf<P>,
@@ -273,9 +273,11 @@ export interface SchemaRouteAdder<P extends SchemaTypeReqResProvider, Locals ext
  * Represents a router that supports schema-based route definitions.
  * Provides methods to define routes with request validation and type-safe handlers.
  */
-export interface RouterWithSchema<
-  P extends SchemaTypeReqResProvider = DefaultTypeReqResProvider,
-> extends SchemaRouteAdder<P, Record<string, unknown>, RouterWithSchema<P>> {
+export interface RouterWithSchema<P extends RouteTypeProvider = DefaultRouteTypeProvider> extends SchemaRouteAdder<
+  P,
+  Record<string, unknown>,
+  RouterWithSchema<P>
+> {
   /**
    * Returns an object that allows chaining route definitions with schema validation.
    * Use `.with<ResBody, Locals, MetaResType>()` to specify the types for the route handlers.

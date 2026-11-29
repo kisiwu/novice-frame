@@ -1,43 +1,49 @@
 import type { ValidatorKind } from '@novice1/controller/validator-helpers';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
-//#region Schema Type Providers (for Responses)
+//#region Response Type Providers
 
-export interface SchemaTypeProvider {
+export interface ResponseTypeProvider {
+  /**
+   * The schema for the response body. Don't set it yourself, it will be inferred from the response type.
+   */
   readonly schema: unknown;
+  /**
+   * The type of the response body as inferred from the schema.
+   */
   readonly type: unknown;
 }
 
-export type ResolveSchema<P extends SchemaTypeProvider, S> = (P & { readonly schema: S })['type'];
+export type ResolveSchema<P extends ResponseTypeProvider, S> = (P & { readonly schema: S })['type'];
 
-export interface DefaultTypeProvider extends SchemaTypeProvider {
+export interface DefaultResponseTypeProvider extends ResponseTypeProvider {
   readonly type: unknown;
 }
 
-export interface StandardSchemaProvider extends SchemaTypeProvider {
+export interface StandardResponseTypeProvider extends ResponseTypeProvider {
   readonly type: this['schema'] extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<this['schema']> : unknown;
 }
 
-//#endregion Schema Type Providers (for Responses)
+//#endregion Response Type Providers
 
-//#region Schema Type ReqRes Providers (for Requests and Responses)
+//#region Route Type Providers (for ValidatorKind and Response Types)
 
-export interface SchemaTypeReqResProvider extends SchemaTypeProvider, ValidatorKind {}
+export interface RouteTypeProvider extends ResponseTypeProvider, ValidatorKind {}
 
-export interface DefaultTypeReqResProvider extends SchemaTypeReqResProvider {
+export interface DefaultRouteTypeProvider extends RouteTypeProvider {
   readonly type: unknown;
   readonly schemaBase: unknown;
   readonly options: unknown;
   readonly output: unknown;
 }
 
-export interface StandardSchemaReqResProvider extends SchemaTypeReqResProvider {
+export interface StandardRouteTypeProvider extends RouteTypeProvider {
   readonly type: this['schema'] extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<this['schema']> : unknown;
   readonly schemaBase: StandardSchemaV1;
   readonly options: StandardSchemaV1.Options;
   readonly output: this['input'] extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<this['input']> : unknown;
 }
 
-export const standardSchemaReqResProvider: StandardSchemaReqResProvider = {} as StandardSchemaReqResProvider;
+export const standardSchemaReqResProvider: StandardRouteTypeProvider = {} as StandardRouteTypeProvider;
 
-//#endregion Schema Type ReqRes Providers (for Requests and Responses)
+//#endregion Route Type Providers (for ValidatorKind and Response Types)

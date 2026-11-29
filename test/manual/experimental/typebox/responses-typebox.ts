@@ -1,9 +1,9 @@
-import { type SchemaTypeProvider, ResponseShape, MediaTypeShape, SchemaShape } from '@novice1/frame/experimental';
+import { type ResponseTypeProvider, ResponseShape, MediaTypeShape, SchemaShape } from '@novice1/frame/experimental';
 import { Type, type Static, type TSchema } from 'typebox';
 import { z } from 'zod/v4';
 import type { $ZodType } from 'zod/v4/core';
 
-export interface ZodProvider extends SchemaTypeProvider {
+export interface ZodProvider extends ResponseTypeProvider {
   readonly type: this['schema'] extends $ZodType ? z.infer<this['schema']> : unknown;
 }
 

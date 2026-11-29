@@ -1,4 +1,4 @@
-import { StandardSchemaReqResProvider } from '../../providers/providers';
+import { StandardRouteTypeProvider } from '../../providers/providers';
 import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
 import type { Request } from '@novice1/routing';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
@@ -15,7 +15,7 @@ interface ValidationObject {
   files?: unknown;
 }
 
-type StandardValidatorSchema = RouteSchemaOf<StandardSchemaReqResProvider>;
+type StandardValidatorSchema = RouteSchemaOf<StandardRouteTypeProvider>;
 
 const PARAMETERS_PROPS = ['params', 'body', 'query', 'headers', 'cookies', 'files'];
 const orderMap = new Map(PARAMETERS_PROPS.map((item, index) => [item, index]));

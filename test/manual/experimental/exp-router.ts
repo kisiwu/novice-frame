@@ -23,7 +23,7 @@ import {
   GroupResponseShape,
   ContextResponseShape,
   standardSchemaProvider,
-  type StandardSchemaProvider,
+  type StandardResponseTypeProvider,
 } from '@novice1/frame/experimental';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
@@ -52,9 +52,9 @@ const resBodyListSchema = z.array(resBodyMessageSchema);
 //const router = createWithSchema<ZodProvider>({ router: routing() });
 //const router = createWithSchema({ router: routing(), provider: zodProvider });
 
-// router with standard schema validation (for request validation) and StandardSchemaProvider (for response validation)
-//const router = createWithSchema<StandardSchemaProvider>();
-//const router = createWithSchema<StandardSchemaProvider>({ router: routing() });
+// router with standard schema validation (for request validation) and StandardResponseTypeProvider (for response validation)
+//const router = createWithSchema<StandardResponseTypeProvider>();
+//const router = createWithSchema<StandardResponseTypeProvider>({ router: routing() });
 //const router = createWithSchema({ router: routing(), provider: standardSchemaProvider });
 const router = createTypedRouter();
 

@@ -1,8 +1,4 @@
-import type {
-  DefaultTypeReqResProvider,
-  SchemaTypeReqResProvider,
-  StandardSchemaReqResProvider,
-} from '../../providers/providers';
+import type { DefaultRouteTypeProvider, RouteTypeProvider, StandardRouteTypeProvider } from '../../providers/providers';
 import type {
   DefineSchemaController,
   RouterWithSchema,
@@ -38,22 +34,22 @@ export function defineTypedController<
   MetaResType = unknown,
 >() {
   return function <
-    Refs extends RouteSchemaOf<StandardSchemaReqResProvider> = RouteSchemaOf<StandardSchemaReqResProvider>,
+    Refs extends RouteSchemaOf<StandardRouteTypeProvider> = RouteSchemaOf<StandardRouteTypeProvider>,
   >(config: {
     schema: Refs;
-    handler: SchemaControllerFor<StandardSchemaReqResProvider, Refs, ResBody, Locals, MetaResType>;
-  }): { handler: SchemaControllerFor<StandardSchemaReqResProvider, Refs, ResBody, Locals, MetaResType>; schema: Refs } {
+    handler: SchemaControllerFor<StandardRouteTypeProvider, Refs, ResBody, Locals, MetaResType>;
+  }): { handler: SchemaControllerFor<StandardRouteTypeProvider, Refs, ResBody, Locals, MetaResType>; schema: Refs } {
     return { handler: config.handler, schema: config.schema };
   };
 }
 
-export const standardSchemaProvider: StandardSchemaReqResProvider = {} as StandardSchemaReqResProvider;
+export const standardSchemaProvider: StandardRouteTypeProvider = {} as StandardRouteTypeProvider;
 
 //#region Factory
 
 const methods = ['all', 'head', 'get', 'post', 'put', 'delete', 'patch', 'options'] as const;
 
-export interface CreateCustomRouterOptions<P extends SchemaTypeReqResProvider> {
+export interface CreateCustomRouterOptions<P extends RouteTypeProvider> {
   /**
    * The underlying router instance to wrap.
    * Defaults to a new router instance if not provided.
@@ -105,7 +101,7 @@ export interface CreateCustomRouterOptions<P extends SchemaTypeReqResProvider> {
  * @param router
  * @returns
  */
-export function createCustomRouter<P extends SchemaTypeReqResProvider = DefaultTypeReqResProvider>(
+export function createCustomRouter<P extends RouteTypeProvider = DefaultRouteTypeProvider>(
   options?: CreateCustomRouterOptions<P>
 ): RouterWithSchema<P> {
   const router = options?.router ?? routing();
@@ -174,9 +170,9 @@ export function createCustomRouter<P extends SchemaTypeReqResProvider = DefaultT
  * @param router
  * @returns
  */
-export function createTypedRouter(options?: { router?: IRouter }): RouterWithSchema<StandardSchemaReqResProvider> {
+export function createTypedRouter(options?: { router?: IRouter }): RouterWithSchema<StandardRouteTypeProvider> {
   const router = options?.router ?? routing();
-  return createCustomRouter<StandardSchemaReqResProvider>({
+  return createCustomRouter<StandardRouteTypeProvider>({
     router,
     validator: standardValidator,
     schemaKey: 'standardSchema',
@@ -190,15 +186,15 @@ export function createTypedRouter(options?: { router?: IRouter }): RouterWithSch
  * Ideal for TypeScript projects where you want to bind a schema provider at the type level
  * without passing a runtime provider object.
  *
- * @template P - The schema type provider (e.g., `StandardSchemaReqResProvider`).
+ * @template P - The schema type provider (e.g., `StandardRouteTypeProvider`).
  * @returns A `defineTypedController` function configured with the specified schema type inference.
  *
  * @example
  * ```ts
  * import { z } from 'zod/v4';
- * import { createControllerDefiner, type StandardSchemaReqResProvider } from '@novice1/frame/experimental';
+ * import { createControllerDefiner, type StandardRouteTypeProvider } from '@novice1/frame/experimental';
  *
- * const defineTypedController = createControllerDefiner<StandardSchemaReqResProvider>();
+ * const defineTypedController = createControllerDefiner<StandardRouteTypeProvider>();
  *
  * const { handler: getUser, schema: getUserSchema } = defineTypedController()({
  *   schema: { params: z.object({ id: z.string() }) },
@@ -207,11 +203,11 @@ export function createTypedRouter(options?: { router?: IRouter }): RouterWithSch
  * ```
  */
 export function createControllerDefiner<
-  P extends SchemaTypeReqResProvider = StandardSchemaReqResProvider,
+  P extends RouteTypeProvider = StandardRouteTypeProvider,
 >(): DefineSchemaController<P>;
-export function createControllerDefiner<P extends SchemaTypeReqResProvider>(provider: P): DefineSchemaController<P>;
+export function createControllerDefiner<P extends RouteTypeProvider>(provider: P): DefineSchemaController<P>;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function createControllerDefiner<P extends SchemaTypeReqResProvider>(_provider?: P): DefineSchemaController<P> {
+export function createControllerDefiner<P extends RouteTypeProvider>(_provider?: P): DefineSchemaController<P> {
   return defineTypedController as DefineSchemaController<P>;
 }
 
