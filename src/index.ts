@@ -1,4 +1,5 @@
-import type { DocsConfig, DocsOptions, IDocsShape } from './docs';
+import { type DocsConfig, type DocsOptions, type IDocsShape } from './docs';
+import { DefaultOpenAPIHelper, DefaultPostmanHelper } from './docs/helpers';
 import { createDocsRouter } from './routers/docs';
 import type { ISecurityShape } from './security';
 import { OAuth2Util, OpenAPI, Postman } from '@novice1/api-doc-generator';
@@ -131,9 +132,21 @@ export class Frame extends FrameworkApp {
       }
     }
 
+    // register helper classes from the docs config
+    if (docsConfig?.openAPIOptions?.helperClasses) {
+      for (const helperClass of docsConfig.openAPIOptions.helperClasses) {
+        DefaultOpenAPIHelper.helpers.add(helperClass);
+      }
+    }
+    if (docsConfig?.postmanOptions?.helperClasses) {
+      for (const helperClass of docsConfig.postmanOptions.helperClasses) {
+        DefaultPostmanHelper.helpers.add(helperClass);
+      }
+    }
+
     this.docs = {
-      openapi: new OpenAPI(docsConfig?.openAPIOptions),
-      postman: new Postman(docsConfig?.postmanOptions),
+      openapi: new OpenAPI({ helperClass: DefaultOpenAPIHelper, ...(docsConfig?.openAPIOptions || {}) }),
+      postman: new Postman({ helperClass: DefaultPostmanHelper, ...(docsConfig?.postmanOptions || {}) }),
     };
 
     if (docsConfig?.disabled) {

@@ -63,8 +63,8 @@ export interface DocsConfig {
   tags?: DocsTag[];
   options?: DocsOptions;
 
-  openAPIOptions?: OpenAPIOptions;
-  postmanOptions?: PostmanOptions;
+  openAPIOptions?: OpenAPIOptions & { helperClasses?: Required<OpenAPIOptions>['helperClass'][] };
+  postmanOptions?: PostmanOptions & { helperClasses?: Required<PostmanOptions>['helperClass'][] };
 }
 
 export interface IDocsShape {

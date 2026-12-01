@@ -4,9 +4,12 @@ export type JsonSchemaOutput<S> = S extends StandardJSONSchemaV1
   ? ReturnType<S['~standard']['jsonSchema']['output']>
   : unknown;
 
-export function toJsonSchemaOutput<S extends StandardJSONSchemaV1>(schema: S): JsonSchemaOutput<S> {
+export function toJsonSchemaOutput<S extends StandardJSONSchemaV1>(
+  schema: S,
+  target: StandardJSONSchemaV1.Target = 'draft-2020-12' // We use the most widely supported draft version (Unfortunately not 'openapi-3.0')
+): JsonSchemaOutput<S> {
   // Get the JSON Schema representing the parsed output type
-  const outputJsonSchema = schema['~standard'].jsonSchema.output({ target: 'openapi-3.0' });
+  const outputJsonSchema = schema['~standard'].jsonSchema.output({ target });
   return outputJsonSchema as JsonSchemaOutput<S>;
 }
 

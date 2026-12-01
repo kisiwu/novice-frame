@@ -1,5 +1,6 @@
 import { isStandardJSONSchemaV1, type JsonSchemaOutput, toJsonSchemaOutput } from './toJsonSchemaOutput';
 import type { ReferenceObject, SchemaObject, SchemaObject3_0, SchemaObject3_1 } from '@novice1/api-doc-generator';
+import type { StandardJSONSchemaV1 } from '@standard-schema/spec';
 import extend from 'extend';
 
 type SchemaProp<T extends keyof SchemaObject> = Pick<SchemaObject, T>;
@@ -61,6 +62,8 @@ export interface SchemaShapeOptions<S = unknown> {
    * Override the default schema shape with a custom schema object or a function that returns a schema object.
    */
   override?: SchemaShapeObject | ((schema: JsonSchemaOutput<S>) => SchemaShapeObject);
+
+  target?: StandardJSONSchemaV1.Target;
 }
 
 /**
@@ -136,12 +139,12 @@ export class SchemaShape<const S = unknown> implements ISchemaShape {
         if (options?.override) {
           const overrideSchema =
             typeof options.override === 'function'
-              ? options.override(toJsonSchemaOutput(schema) as JsonSchemaOutput<typeof schema>)
+              ? options.override(toJsonSchemaOutput(schema, options.target) as JsonSchemaOutput<typeof schema>)
               : options.override;
           this._setSchema(overrideSchema);
           return this;
         }
-        this._setSchema(toJsonSchemaOutput(schema));
+        this._setSchema(toJsonSchemaOutput(schema, options?.target));
       } else {
         this._setSchema(schema);
       }
