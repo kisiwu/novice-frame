@@ -13,14 +13,20 @@ export class ValidationError extends Error {
   }
 }
 
-export function validatorSchema(
-  options?: StandardSchemaV1.Options | undefined,
-  onerror?: ErrorRequestHandler | undefined,
-  schemaProperty?: string | undefined
-): RequestHandler {
+export function validatorSchema(config?: {
+  options?: StandardSchemaV1.Options | undefined;
+  onerror?: ErrorRequestHandler | undefined;
+  schemaKey?: string | undefined;
+  optionsKey?: string | undefined;
+}): RequestHandler {
+  const options = config?.options;
+  const onerror = config?.onerror;
+  const schemaKey = config?.schemaKey;
+  const optionsKey = config?.optionsKey ?? 'validatorOptions';
+
   return async function standardValidator(req, res, next) {
     try {
-      const schema = retrieveSchema(req.meta?.parameters, schemaProperty);
+      const schema = retrieveSchema(req.meta?.parameters, schemaKey);
       if (!schema) {
         // add a default validated function if it doesn't exist
         if (typeof (req as { validated?: () => unknown }).validated === 'undefined') {
@@ -45,7 +51,7 @@ export function validatorSchema(
       };
 
       if (isSchema(schema)) {
-        const result = await validate(schema, values, req.meta.parameters?.standardValidatorOptions ?? options);
+        const result = await validate(schema, values, req.meta.parameters?.[optionsKey] ?? options);
         if (result.issues) {
           return propagateError(new ValidationError('Validation failed', result.issues));
         }
@@ -60,7 +66,7 @@ export function validatorSchema(
         const result = await validate(
           (schema as Record<string, StandardSchemaV1>)[key],
           (values as Record<string, unknown>)[key],
-          req.meta.parameters?.standardValidatorOptions ?? options
+          req.meta.parameters?.[optionsKey] ?? options
         );
         if (result.issues) {
           return propagateError(new ValidationError(`Validation failed for ${key}`, result.issues));
@@ -78,7 +84,7 @@ export function createStandardValidator(
   options?: StandardSchemaV1.Options | undefined,
   onerror?: ErrorRequestHandler | undefined
 ): RequestHandler {
-  return validatorSchema(options, onerror, 'schema');
+  return validatorSchema({ options, onerror, schemaKey: 'schema', optionsKey: 'validatorOptions' });
 }
 
-export const standardValidator = validatorSchema(undefined, undefined, 'schema');
+export const standardValidator = validatorSchema({ schemaKey: 'schema', optionsKey: 'validatorOptions' });

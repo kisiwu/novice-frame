@@ -66,12 +66,12 @@ export interface CreateCustomRouterOptions<P extends RouteTypeProvider> {
   validator?: routing.RequestHandler;
   /**
    * The key used to store the schema in the route settings.
-   * Defaults to 'customSchema'.
+   * Defaults to 'schema'.
    */
   schemaKey?: string;
   /**
    * The key used to store the validator options in the route settings.
-   * Defaults to 'customValidatorOptions'.
+   * Defaults to 'validatorOptions'.
    */
   optionsKey?: string;
 }
@@ -106,8 +106,8 @@ export function createCustomRouter<P extends RouteTypeProvider = DefaultRouteTyp
 ): RouterWithSchema<P> {
   const router = options?.router ?? routing();
   const validator = options?.validator;
-  const schemaKey = options?.schemaKey ?? 'customSchema';
-  const optionsKey = options?.optionsKey ?? 'customValidatorOptions';
+  const schemaKey = options?.schemaKey ?? 'schema';
+  const optionsKey = options?.optionsKey ?? 'validatorOptions';
   const adder = {
     route(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -176,7 +176,7 @@ export function createTypedRouter(options?: { router?: IRouter }): RouterWithSch
     router,
     validator: standardValidator,
     schemaKey: 'schema',
-    optionsKey: 'standardValidatorOptions',
+    optionsKey: 'validatorOptions',
   });
 }
 
