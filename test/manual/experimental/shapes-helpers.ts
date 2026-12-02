@@ -7,37 +7,41 @@ import { StandardJSONSchemaV1 } from '@standard-schema/spec';
  * @param schema The JSON schema object to override.
  * @returns The overridden JSON schema object.
  */
-export const schemaShapeOverride: SchemaShapeOptions<StandardJSONSchemaV1>['override'] = (schema) => {
-  // type 'array': handle items with $ref
-  if (
-    schema.type === 'array' &&
-    schema.definitions &&
-    typeof schema.definitions === 'object' &&
-    Object.keys(schema.definitions).length > 0 &&
-    schema.items &&
-    typeof schema.items === 'object' &&
-    '$ref' in schema.items &&
-    typeof schema.items.$ref === 'string'
-  ) {
-    if (schema.items.$ref.startsWith('#/definitions/')) {
-      const ref = schema.items.$ref.lastIndexOf('/');
-      const refKey = schema.items.$ref.substring(ref + 1);
-      schema.items.$ref = `#/components/schemas/${refKey}`;
-      delete schema.definitions;
+export const schemaShapeOverride: SchemaShapeOptions<StandardJSONSchemaV1>['override'] = function normalizeSchemaRefs(
+  schema
+) {
+  const defKeys = ['definitions', '$defs'] as const;
+
+  const extractRefKey = (ref: string): string => ref.substring(ref.lastIndexOf('/') + 1);
+
+  const hasNonEmptyObject = (val: unknown): val is Record<string, unknown> =>
+    typeof val === 'object' && val !== null && Object.keys(val).length > 0;
+
+  for (const defKey of defKeys) {
+    const defs = schema[defKey];
+    if (!hasNonEmptyObject(defs)) continue;
+
+    // 1. Handle type 'array' with items.$ref
+    if (
+      schema.type === 'array' &&
+      typeof schema.items === 'object' &&
+      schema.items !== null &&
+      '$ref' in schema.items &&
+      typeof schema.items.$ref === 'string' &&
+      schema.items.$ref.startsWith(`#/${defKey}/`)
+    ) {
+      const refKey = extractRefKey(schema.items.$ref);
+      (schema.items as Record<string, unknown>).$ref = `#/components/schemas/${refKey}`;
+      delete schema[defKey];
       return schema;
     }
-  }
-  // $ref: remove the wrapper and directly use the first definition if there's only one
-  if (
-    typeof schema.$ref === 'string' &&
-    schema.definitions &&
-    typeof schema.definitions === 'object' &&
-    Object.keys(schema.definitions).length > 0
-  ) {
-    const ref = schema.$ref.lastIndexOf('/');
-    const refKey = schema.$ref.substring(ref + 1);
-    const value = (schema.definitions as Record<string, unknown>)[refKey];
-    return value ? (value as Record<string, unknown>) : schema;
+
+    // 2. Handle root $ref by unwrapping the referenced definition
+    if (typeof schema.$ref === 'string') {
+      const refKey = extractRefKey(schema.$ref);
+      const targetDef = defs[refKey];
+      return hasNonEmptyObject(targetDef) ? targetDef : schema;
+    }
   }
   return schema;
 };

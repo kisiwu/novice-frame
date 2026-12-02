@@ -175,7 +175,7 @@ export function createTypedRouter(options?: { router?: IRouter }): RouterWithSch
   return createCustomRouter<StandardRouteTypeProvider>({
     router,
     validator: standardValidator,
-    schemaKey: 'standardSchema',
+    schemaKey: 'schema',
     optionsKey: 'standardValidatorOptions',
   });
 }

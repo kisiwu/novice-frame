@@ -78,7 +78,7 @@ export function createStandardValidator(
   options?: StandardSchemaV1.Options | undefined,
   onerror?: ErrorRequestHandler | undefined
 ): RequestHandler {
-  return validatorSchema(options, onerror, 'standardSchema');
+  return validatorSchema(options, onerror, 'schema');
 }
 
-export const standardValidator = validatorSchema(undefined, undefined, 'standardSchema');
+export const standardValidator = validatorSchema(undefined, undefined, 'schema');

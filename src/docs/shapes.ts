@@ -89,8 +89,8 @@ export class DocsShape implements IDocsShape {
   #schemas?: Record<string, ReferenceObject | SchemaObject>;
   #responses?: BaseResponseUtil;
 
-  #openAPIOptions?: OpenAPIOptions;
-  #postmanOptions?: PostmanOptions;
+  #openAPIOptions?: DocsConfig['openAPIOptions'];
+  #postmanOptions?: DocsConfig['postmanOptions'];
 
   private _convertExampleShapes(examples: Iterable<ExampleShape>): Record<string, ReferenceObject | ExampleObject> {
     const values: Record<string, ReferenceObject | ExampleObject> = {};
@@ -240,12 +240,12 @@ export class DocsShape implements IDocsShape {
     return this;
   }
 
-  setOpenAPIOptions(options: OpenAPIOptions): this {
+  setOpenAPIOptions(options: DocsConfig['openAPIOptions']): this {
     this.#openAPIOptions = options;
     return this;
   }
 
-  setPostmanOptions(options: PostmanOptions): this {
+  setPostmanOptions(options: DocsConfig['postmanOptions']): this {
     this.#postmanOptions = options;
     return this;
   }

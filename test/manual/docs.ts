@@ -4,11 +4,11 @@ import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper'
 import { DocsShape } from '@novice1/frame/docs';
 import { GroupResponseShape } from '@novice1/frame/experimental';
 import routing from '@novice1/routing';
-import { apiReference } from '@scalar/express-api-reference';
+import { Scalar } from '@scalar/express-api-reference';
 
 export const scalarRouter = routing().use(
   '/docs/scalar',
-  apiReference({
+  Scalar({
     url: '/docs/schema',
     theme: 'halloween',
     showSidebar: true,
@@ -27,11 +27,11 @@ export const config = new DocsShape()
   })
   .setPostmanOptions({
     helperClass: PostmanZodHelper,
-    helperSchemaProperty: 'standardSchema',
+    //helperSchemaProperty: 'schema',
   })
   .setOpenAPIOptions({
     helperClass: OpenAPIZodHelper,
-    helperSchemaProperty: 'standardSchema',
+    //helperSchemaProperty: 'schema',
     version: '3.1.1',
   })
   .setSchemas([validationErrorSchema, resBodyMessageSchemaShape])
