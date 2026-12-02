@@ -145,8 +145,17 @@ export class Frame extends FrameworkApp {
     }
 
     this.docs = {
-      openapi: new OpenAPI({ helperClass: DefaultOpenAPIHelper, ...(docsConfig?.openAPIOptions || {}) }),
-      postman: new Postman({ helperClass: DefaultPostmanHelper, ...(docsConfig?.postmanOptions || {}) }),
+      openapi: new OpenAPI({
+        helperClass: DefaultOpenAPIHelper,
+        helperSchemaProperty: 'schema',
+        version: '3.1.1',
+        ...(docsConfig?.openAPIOptions || {}),
+      }),
+      postman: new Postman({
+        helperClass: DefaultPostmanHelper,
+        helperSchemaProperty: 'schema',
+        ...(docsConfig?.postmanOptions || {}),
+      }),
     };
 
     if (docsConfig?.disabled) {
