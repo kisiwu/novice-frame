@@ -277,10 +277,12 @@ export class Frame extends FrameworkApp {
    * Remove all routes related to docs and re-add them
    */
   refreshDocs() {
-    this.docs.openapi.removeAll();
-    this.docs.postman.removeAll();
-    this.docs.openapi.add(this.meta);
-    this.docs.postman.add(this.meta);
+    if (!this.#docsDisabled) {
+      this.docs.openapi.removeAll();
+      this.docs.postman.removeAll();
+      this.docs.openapi.add(this.meta);
+      this.docs.postman.add(this.meta);
+    }
   }
 
   /**
@@ -294,7 +296,9 @@ export class Frame extends FrameworkApp {
     }
   ): http.Server {
     const result = super.build(options, mod);
-    this.refreshDocs();
+    if (!this.#docsDisabled) {
+      this.refreshDocs();
+    }
     return result;
   }
 }

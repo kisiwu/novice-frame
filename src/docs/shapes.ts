@@ -48,6 +48,7 @@ export interface DocsOptions {
 export interface DocsConfig {
   /**
    * Disable docs routes.
+   * It also prevents routes from being added to openapi and postman instances.
    */
   disabled?: boolean;
   path?: string;
