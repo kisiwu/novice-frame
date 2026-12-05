@@ -16,7 +16,7 @@ export function toJsonSchemaOutput<S extends StandardJSONSchemaV1>(
 export function isStandardJSONSchemaV1(schema: unknown): schema is StandardJSONSchemaV1 {
   return !!(
     schema &&
-    typeof schema === 'object' &&
+    (typeof schema === 'object' || typeof schema === 'function') &&
     '~standard' in schema &&
     schema['~standard'] &&
     typeof schema['~standard'] === 'object' &&
