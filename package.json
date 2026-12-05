@@ -1,6 +1,6 @@
 {
   "name": "@novice1/frame",
-  "version": "0.5.0-alpha.9",
+  "version": "0.5.0-alpha.10",
   "description": "Web framework for building APIs.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -127,8 +127,9 @@
     }
   },
   "dependencies": {
-    "@novice1/api-doc-delegating-helper": "^1.0.1",
-    "@novice1/api-doc-generator": "^2.0.4",
+    "@novice1/api-doc-delegating-helper": "^1.0.2",
+    "@novice1/api-doc-generator": "^2.0.5",
+    "@novice1/api-doc-json-helper": "^2.0.5",
     "@novice1/app": "^0.10.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
