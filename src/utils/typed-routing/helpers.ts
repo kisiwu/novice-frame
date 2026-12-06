@@ -1,6 +1,6 @@
 import type { StandardRouteTypeProvider } from './providers';
 import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
-import type { Request } from '@novice1/routing';
+import type { ErrorRequestHandler, Request, RequestHandler } from '@novice1/routing';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type * as core from 'express-serve-static-core';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -121,4 +121,37 @@ export async function validate<TSchema extends StandardSchemaV1>(
   options?: StandardSchemaV1.Options | undefined
 ): Promise<StandardSchemaV1.Result<unknown>> {
   return await schema['~standard'].validate(value, options);
+}
+
+//
+
+export function createCustomValidator<Schema = unknown, Options = unknown>(config: {
+  schemaKey: string;
+  optionsKey: string;
+  handler: (
+    ctx: {
+      schema?: RouteSchemaOf<StandardRouteTypeProvider & { schemaBase: Schema }> | undefined;
+      options?: Options | undefined;
+      onerror?: ErrorRequestHandler | undefined;
+    },
+    req: Request,
+    res: core.Response,
+    next: core.NextFunction
+  ) => void | Promise<void>;
+}): RequestHandler {
+  return async (req, res, next) => {
+    const schema = req.meta?.parameters?.[config.schemaKey];
+    const options = req.meta?.parameters?.[config.optionsKey];
+    const onerror = req.meta?.parameters?.['onerror'];
+    return await config.handler(
+      {
+        schema,
+        options,
+        onerror: typeof onerror === 'function' ? onerror : undefined,
+      },
+      req,
+      res,
+      next
+    );
+  };
 }
