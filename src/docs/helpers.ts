@@ -1,4 +1,8 @@
-import { isStandardJSONSchemaV1, toJsonSchemaOutput } from '../utils/typed-routing/responses/toJsonSchemaOutput';
+import {
+  isStandardJSONSchemaV1,
+  isStandardSchemaV1,
+  toJsonSchemaOutput,
+} from '../utils/typed-routing/responses/toJsonSchemaOutput';
 import { OpenAPIDelegatingHelper, PostmanDelegatingHelper } from '@novice1/api-doc-delegating-helper';
 import { OpenAPIHelperInterface, PostmanHelperInterface } from '@novice1/api-doc-generator';
 import { OpenAPIJsonHelper, PostmanJsonHelper } from '@novice1/api-doc-json-helper';
@@ -12,15 +16,35 @@ function toJSONSchema(value: unknown) {
 
 export class OpenAPIStandardSchemaHelper extends OpenAPIJsonHelper {
   constructor(...args: ConstructorParameters<typeof OpenAPIJsonHelper>) {
-    args[0].value = toJSONSchema(args[0].value);
-    super(...args);
+    const [first, second, ...rest] = args;
+    const value = first.value;
+    super({ ...first, value: toJSONSchema(value) }, ...rest);
+    if (isStandardSchemaV1(value) && typeof second !== 'boolean' && !this._isRequired) {
+      const result = value['~standard'].validate(undefined);
+      if (result instanceof Promise) {
+        result.catch(() => {});
+        this._isRequired = true;
+      } else {
+        this._isRequired = !!(result.issues && result.issues.length > 0);
+      }
+    }
   }
 }
 
 export class PostmanStandardSchemaHelper extends PostmanJsonHelper {
   constructor(...args: ConstructorParameters<typeof PostmanJsonHelper>) {
-    args[0].value = toJSONSchema(args[0].value);
-    super(...args);
+    const [first, second, ...rest] = args;
+    const value = first.value;
+    super({ ...first, value: toJSONSchema(value) }, ...rest);
+    if (isStandardSchemaV1(value) && typeof second !== 'boolean' && !this._isRequired) {
+      const result = value['~standard'].validate(undefined);
+      if (result instanceof Promise) {
+        result.catch(() => {});
+        this._isRequired = true;
+      } else {
+        this._isRequired = !!(result.issues && result.issues.length > 0);
+      }
+    }
   }
 }
 

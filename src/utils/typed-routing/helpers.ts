@@ -125,9 +125,30 @@ export async function validate<TSchema extends StandardSchemaV1>(
 
 //
 
+/**
+ * Creates a custom request validator middleware.
+ *
+ * @param config
+ * @returns
+ */
 export function createCustomValidator<Schema = unknown, Options = unknown>(config: {
-  schemaKey: string;
-  optionsKey: string;
+  /**
+   * The key in the request meta parameters where the schema is stored. Defaults to 'schema'.
+   */
+  schemaKey?: string;
+  /**
+   * The key in the request meta parameters where the validator options are stored. Defaults to 'validatorOptions'.
+   */
+  optionsKey?: string;
+
+  /**
+   * The custom request validator handler function.
+   *
+   * @param ctx The context containing the schema, options, and error handler.
+   * @param req The incoming request object.
+   * @param res The response object.
+   * @param next The next middleware function.
+   */
   handler: (
     ctx: {
       schema?: RouteSchemaOf<StandardRouteTypeProvider & { schemaBase: Schema }> | undefined;
@@ -139,9 +160,11 @@ export function createCustomValidator<Schema = unknown, Options = unknown>(confi
     next: core.NextFunction
   ) => void | Promise<void>;
 }): RequestHandler {
+  const schemaKey = config.schemaKey || 'schema';
+  const optionsKey = config.optionsKey || 'validatorOptions';
   return async (req, res, next) => {
-    const schema = req.meta?.parameters?.[config.schemaKey];
-    const options = req.meta?.parameters?.[config.optionsKey];
+    const schema = req.meta?.parameters?.[schemaKey];
+    const options = req.meta?.parameters?.[optionsKey];
     const onerror = req.meta?.parameters?.['onerror'];
     return await config.handler(
       {

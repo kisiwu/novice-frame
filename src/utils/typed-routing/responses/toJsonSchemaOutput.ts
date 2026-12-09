@@ -1,4 +1,4 @@
-import type { StandardJSONSchemaV1 } from '@standard-schema/spec';
+import type { StandardSchemaV1, StandardJSONSchemaV1 } from '@standard-schema/spec';
 
 export type JsonSchemaOutput<S> = S extends StandardJSONSchemaV1
   ? ReturnType<S['~standard']['jsonSchema']['output']>
@@ -25,5 +25,17 @@ export function isStandardJSONSchemaV1(schema: unknown): schema is StandardJSONS
     typeof schema['~standard'].jsonSchema === 'object' &&
     'output' in schema['~standard'].jsonSchema &&
     typeof schema['~standard'].jsonSchema.output === 'function'
+  );
+}
+
+export function isStandardSchemaV1(schema: unknown): schema is StandardSchemaV1 {
+  return !!(
+    schema &&
+    (typeof schema === 'object' || typeof schema === 'function') &&
+    '~standard' in schema &&
+    schema['~standard'] &&
+    typeof schema['~standard'] === 'object' &&
+    'validate' in schema['~standard'] &&
+    typeof schema['~standard'].validate === 'function'
   );
 }

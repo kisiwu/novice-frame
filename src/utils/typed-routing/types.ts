@@ -26,7 +26,7 @@ export interface SchemaController<
   V,
 > {
   (
-    req: routing.Request<P, ResBody, ReqBody, ReqQuery, Locals, MetaResType> & { validated(): V },
+    req: routing.Request<P, ResBody, ReqBody, ReqQuery, Locals, MetaResType> & { validated(): V }, //@TODO: maybe do validated?(): V
     res: core.Response<ResBody, Locals>,
     next: core.NextFunction
   ): ReturnType<Controller<P, ResBody, ReqBody, ReqQuery, Locals, MetaResType>>;

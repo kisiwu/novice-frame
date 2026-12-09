@@ -26,11 +26,11 @@ export const config = new DocsShape()
     url: 'http://localhost:3000',
   })
   .setPostmanOptions({
-    helperClass: PostmanZodHelper,
+    //helperClass: PostmanZodHelper,
     //helperSchemaProperty: 'schema',
   })
   .setOpenAPIOptions({
-    helperClass: OpenAPIZodHelper,
+    //helperClass: OpenAPIZodHelper,
     //helperSchemaProperty: 'schema',
     version: '3.1.1',
   })
