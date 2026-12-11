@@ -1,6 +1,6 @@
 import type { StandardRouteTypeProvider } from './providers';
 import type { RouteSchemaOf } from '@novice1/controller/validator-helpers';
-import type { ErrorRequestHandler, Request, RequestHandler } from '@novice1/routing';
+import type { Request, RequestHandler } from '@novice1/routing';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type * as core from 'express-serve-static-core';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -16,6 +16,8 @@ interface ValidationObject {
 }
 
 type StandardValidatorSchema = RouteSchemaOf<StandardRouteTypeProvider>;
+
+type StandardValidatorSchemaProperties = keyof StandardValidatorSchema;
 
 const PARAMETERS_PROPS = ['params', 'body', 'query', 'headers', 'cookies', 'files'];
 const orderMap = new Map(PARAMETERS_PROPS.map((item, index) => [item, index]));
@@ -144,16 +146,17 @@ export function createCustomValidator<Schema = unknown, Options = unknown>(confi
   /**
    * The custom request validator handler function.
    *
-   * @param ctx The context containing the schema, options, and error handler.
+   * @param ctx The context containing the schema, options, error handler, and validated value setter.
    * @param req The incoming request object.
    * @param res The response object.
    * @param next The next middleware function.
    */
   handler: (
     ctx: {
-      schema?: RouteSchemaOf<StandardRouteTypeProvider & { schemaBase: Schema }> | undefined;
+      schema?: Partial<Record<StandardValidatorSchemaProperties, Schema>> | undefined;
       options?: Options | undefined;
-      onerror?: ErrorRequestHandler | undefined;
+      handleError: (error: unknown) => void;
+      setValidated: (value: Partial<Record<StandardValidatorSchemaProperties, unknown>>) => void;
     },
     req: Request,
     res: core.Response,
@@ -170,7 +173,15 @@ export function createCustomValidator<Schema = unknown, Options = unknown>(confi
       {
         schema,
         options,
-        onerror: typeof onerror === 'function' ? onerror : undefined,
+        handleError: (error: unknown) => {
+          if (typeof onerror === 'function') {
+            return onerror(error, req, res, next);
+          }
+          return res.status(400).json(error);
+        },
+        setValidated: (value) => {
+          (req as Request & { validated: () => unknown }).validated = () => value;
+        },
       },
       req,
       res,
