@@ -7,7 +7,7 @@ Based on [@novice1/app](https://www.npmjs.com/package/@novice1/app) and [Express
 ## Installation
 
 ```bash
-npm i @novice1/frame @novice1/routing express
+npm i @novice1/frame @novice1/routing @novice1/controller @standard-schema/spec express
 ```
 
 Optional packages:
@@ -26,13 +26,13 @@ npm i @saurbit/oauth2
 
 ## Package entry points
 
-| Import                   | Content                                                                                      |
-| ------------------------ | -------------------------------------------------------------------------------------------- |
-| `@novice1/frame`         | `Frame` and everything from `@novice1/app`                                                   |
-| `@novice1/frame/docs`    | `DocsShape`, schema/example/media-type/response shapes, and all of `@novice1/api-doc-generator` |
-| `@novice1/frame/routing` | `controller`, `createWithSchema` and other helpers for routes validated with standard schemas |
-| `@novice1/frame/security`| Security shapes (OAuth2, OpenID Connect) and helpers                                         |
-| `@novice1/frame/errors`  | `HttpError` and `HTTP_ERRORS`                                                                |
+| Import                    | Content                                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@novice1/frame`          | `Frame` and everything from `@novice1/app`                                                                                          |
+| `@novice1/frame/docs`     | `DocsShape`, schema/example/media-type/response shapes, and all of `@novice1/api-doc-generator`                                     |
+| `@novice1/frame/routing`  | `createTypedRouter`, `defineTypedController`, validators, response shapes, and everything from `@novice1/controller`               |
+| `@novice1/frame/security` | Security shapes (OAuth2, OpenID Connect) and helpers                                                                                |
+| `@novice1/frame/errors`   | `HttpError` and `HTTP_ERRORS`                                                                                                       |
 
 ## Quick start
 
@@ -83,16 +83,16 @@ const app = new Frame({
 
 ## Routes with schema validation
 
-`@novice1/frame/routing` offers an optional way of creating routes whose request data (`params`, `body`, `query`, `headers`, `cookies`, `files`) is validated by any library implementing [Standard Schema](https://standardschema.dev/), such as `zod`, `valibot` or `arktype`.
+`@novice1/frame/routing` offers an optional, fully typed way of creating routes whose request data is validated by any library implementing [Standard Schema](https://standardschema.dev/), such as `zod`, `valibot` or `arktype`.
 
 ```ts
 import { Frame } from '@novice1/frame'
-import { createWithSchema } from '@novice1/frame/routing'
+import { ResponseShape, createTypedRouter } from '@novice1/frame/routing'
 import { z } from 'zod/v4'
 
-const router = createWithSchema()
+const router = createTypedRouter()
 
-router.with<{ id: string; message: string }>().post(
+router.put(
   {
     path: '/messages/:id',
     name: 'Update a message',
@@ -101,6 +101,11 @@ router.with<{ id: string; message: string }>().post(
       params: z.object({ id: z.string() }),
       body: z.object({ message: z.string().min(1) }),
     },
+    // documents the response AND types what the handler returns
+    responses: new ResponseShape()
+      .setDescription('The updated message')
+      .addSchema('application/json', z.object({ id: z.string(), message: z.string() }))
+      .setCode(200),
   },
   async (req) => {
     // typed and validated data
@@ -112,28 +117,52 @@ router.with<{ id: string; message: string }>().post(
 const app = new Frame({ routers: [router.getRouter()] })
 ```
 
-- `createWithSchema(router?)` wraps an existing router (a new one by default). Use `.route({ method, ... })`, `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.options()`, `.head()` or `.all()`.
-- `.with<ResBody, Locals>()` types the response body and `res.locals` of the route that follows.
+- `createTypedRouter({ router? })` wraps an existing router (a new one by default). Use `.route({ method, ... })`, `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.options()`, `.head()` or `.all()`. Every method returns the wrapper so calls can be chained, and `.getRouter()` gives back the underlying router.
+- `schema` is required and accepts the keys `params`, `body`, `query`, `headers`, `cookies` and `files` (`files` needs a middleware that fills `req.files`, such as `multer`). Use `schema: {}` for a route that has nothing to validate. The keys are validated in that order, and the first failure stops the validation.
 - `req.validated()` returns the validated values. The validated `params`, `body`, ... are also assigned to the request (except `query`).
-- On failure the response is a `400` with a `ValidationError` (`issues` holds the standard-schema issues). Override that per route with the `onerror` setting.
+- Handlers are wrapped with `controller()` (see [Controllers](#controllers)): return the response body instead of calling `res`. Its type comes from the route `responses`.
+- `.with<Locals>()` types `res.locals` for the route that follows, e.g. `router.with<{ userId?: string }>().get(...)`.
+- On failure the response is a `400` whose body is a `ValidationError` (`name` and `issues`, the standard-schema issues). Override that per route with the `onerror` setting.
 - `options` is forwarded to the schema's `validate` function.
-- `defineSchemaController(...)` lets you write a typed handler separately from the route:
+
+### Standalone controllers
+
+`defineTypedController` lets you write a typed handler separately from the route. Its generics are the response body type and the `res.locals` type:
 
 ```ts
-import { defineSchemaController } from '@novice1/frame/routing'
+import { ResponseShape, createTypedRouter, defineTypedController } from '@novice1/frame/routing'
 import { z } from 'zod/v4'
 
-const bodySchema = z.object({ name: z.string().min(1) })
+const messageSchema = z.object({ id: z.string(), message: z.string() })
 
-const create = defineSchemaController<{ body: typeof bodySchema }, { id: string }>((req) => {
-  const { body } = req.validated()
-  return { id: body.name }
+const { handler: createMessage, schema: createMessageSchema } = defineTypedController<{
+  id: string
+  message: string
+}>()({
+  schema: { body: z.object({ message: z.string() }) },
+  handler: (req) => {
+    const { body } = req.validated()
+    return { id: 'new-id', message: body.message }
+  },
 })
+
+const router = createTypedRouter()
+
+router.post(
+  {
+    path: '/messages',
+    schema: createMessageSchema,
+    responses: new ResponseShape().addSchema('application/json', messageSchema).setCode(200),
+  },
+  createMessage
+)
 ```
+
+`createControllerDefiner<Provider>()` creates the same kind of function for another [validation library](#other-validation-libraries) (`createControllerDefiner<TypeBoxProvider>()`). `SchemaController` and `SchemaControllerFor` are the underlying handler types.
 
 ### Custom default validator
 
-By default, routes created with `createWithSchema` use `standardValidator`, which passes no options to the schemas and answers failures with a `400` whose body is the `ValidationError`.
+By default, routes created with `createTypedRouter` use `standardValidator`, which passes no options to the schemas and answers failures with a `400` whose body is the `ValidationError`.
 
 `createStandardValidator(options?, onerror?)` creates a validator of the same kind with your own defaults:
 
@@ -168,9 +197,50 @@ const app = new Frame({ routers: [router.getRouter()] })
 
 A route can still override these defaults with its own `options` and `onerror` settings, which take precedence over the ones given to `createStandardValidator`.
 
+### Other validation libraries
+
+For a library that doesn't implement Standard Schema, build your own router with `createCustomRouter`. You provide:
+
+- a **provider** (type level): tells TypeScript the base type of the schemas (`schemaBase`), their options (`options`) and how to infer the data (`output`) and response (`type`) types from a schema,
+- a **validator**, created with `createCustomValidator`: a middleware that receives the route's `schema` and `options` and reports the outcome with `setValidated(...)` (what `req.validated()` returns) or `handleError(...)` (calls the route's `onerror`, or answers a `400` by default).
+
+```ts
+import { createCustomRouter, createCustomValidator } from '@novice1/frame/routing'
+import type { RouteTypeProvider } from '@novice1/frame/routing'
+import { Type, type Static, type TSchema } from 'typebox'
+import { Compile } from 'typebox/compile'
+
+interface TypeBoxProvider extends RouteTypeProvider {
+  readonly type: this['schema'] extends TSchema ? Static<this['schema']> : unknown // response body
+  readonly schemaBase: TSchema // request schemas
+  readonly output: this['input'] extends TSchema ? Static<this['input']> : unknown // validated data
+  readonly options: unknown
+}
+
+const validator = createCustomValidator<Record<string, TSchema>>({
+  handler: ({ schema, handleError, setValidated }, req, _res, next) => {
+    if (!schema) return next()
+    const inputs = { params: req.params, body: req.body, query: req.query, headers: req.headers }
+    const errors = [...Compile(Type.Object(schema)).Errors(inputs)]
+    if (errors.length) return handleError({ name: 'ValidationError', issues: errors })
+    setValidated(inputs)
+    return next()
+  },
+})
+
+const router = createCustomRouter<TypeBoxProvider>({ validator })
+
+router.post({ path: '/messages', schema: { body: Type.Object({ message: Type.String() }) } }, (req) => {
+  const { body } = req.validated() // typed by TypeBoxProvider
+  return { message: body.message }
+})
+```
+
+`createCustomRouter` options: `router`, `provider`, `validator`, `schemaKey` (defaults to `'schema'`) and `optionsKey` (defaults to `'validatorOptions'`). The validator is set on the router when it has none.
+
 ### Controllers
 
-`controller()` wraps a handler so that what it returns is sent for you (and errors thrown from async handlers reach the error handlers):
+`controller()` (and `controllerOf()`, which takes its types from a single object) comes from [@novice1/controller](https://www.npmjs.com/package/@novice1/controller). It wraps a handler so that what it returns is sent for you (and errors thrown from async handlers reach the error handlers):
 
 - an object is sent as JSON,
 - a string is sent as `text/plain`,
@@ -183,6 +253,8 @@ import { controller } from '@novice1/frame/routing'
 
 app.get('/ping', controller(async () => ({ pong: true })))
 ```
+
+Routes created with `createTypedRouter` and `createCustomRouter` wrap their handlers with `controller()` for you.
 
 ### Errors
 
@@ -242,15 +314,17 @@ const app = new Frame({
 })
 ```
 
-Other `docs` options: `disabled` (no docs routes at all), `consumes`, `security`, `examples`, `schemas` and `responses`.
+Other `docs` options: `disabled` (no docs routes at all, and routes are not added to the OpenAPI and Postman instances), `consumes` (defaults to `application/json`), `security`, `examples`, `schemas` and `responses`.
 
 Hide a route from the documentation with `parameters: { undoc: true }`.
 
+The generated documents are available on the frame with `app.openapi` and `app.postman` (instances of the generators from [@novice1/api-doc-generator](https://kisiwu.github.io/novice-api-doc-generator/latest/)). They are refreshed from the routes when the server is built (`app.listen()` or `app.build()`), or when you call `app.refreshDocs()`.
+
 ### Generating the documentation from your validators
 
-`docs.openAPIOptions` and `docs.postmanOptions` configure the generators from [@novice1/api-doc-generator](https://kisiwu.github.io/novice-api-doc-generator/latest/). Give them a helper class that converts your validator's schemas into documentation, for example [@novice1/api-doc-zod-helper](https://www.npmjs.com/package/@novice1/api-doc-zod-helper) for `zod`.
+The request `schema` of routes created with `createTypedRouter` is documented out of the box when the schemas implement [Standard JSON Schema](https://standardschema.dev/) (for example `zod` 4). Nothing to configure: the default helpers read the route's `schema` parameter, convert the schemas to JSON Schema and mark the properties that reject `undefined` as required.
 
-When the routes are created with `createWithSchema`, `helperSchemaProperty` must be `'standardSchema'`:
+`docs.openAPIOptions` and `docs.postmanOptions` configure the generators. For validators that cannot produce JSON Schema, register a helper class that converts their schemas into documentation with `helperClasses`, for example [@novice1/api-doc-zod-helper](https://www.npmjs.com/package/@novice1/api-doc-zod-helper) for `zod`:
 
 ```ts
 import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper'
@@ -259,17 +333,18 @@ import { Frame } from '@novice1/frame'
 const app = new Frame({
   docs: {
     openAPIOptions: {
-      helperClass: OpenAPIZodHelper,
-      helperSchemaProperty: 'standardSchema',
-      version: '3.1.1',
+      helperClasses: [OpenAPIZodHelper],
+      version: '3.1.1', // default
     },
     postmanOptions: {
-      helperClass: PostmanZodHelper,
-      helperSchemaProperty: 'standardSchema',
+      helperClasses: [PostmanZodHelper],
     },
   },
 })
 ```
+
+- `helperClasses` adds helpers to the default ones. `helperClass` replaces the default helper altogether.
+- `helperSchemaProperty` is the route parameter that holds the schemas. It defaults to `'schema'`, the key used by `createTypedRouter`. Change it when you set another `schemaKey` with `createCustomRouter`.
 
 ### Using other documentation UIs
 
@@ -392,6 +467,41 @@ responses: new ResponseShape()
   .setCode(200)
 ```
 
+#### Standard schemas in response shapes
+
+`SchemaShape` and `ResponseShape.addSchema(contentType, schema, noRef?)` accept schemas implementing Standard JSON Schema (such as `zod` 4) and convert them to JSON Schema for you. With `createTypedRouter`, the handler of a route must return what its `responses` describe:
+
+```ts
+import { ContextResponseShape, GroupResponseShape, ResponseShape, SchemaShape, createTypedRouter } from '@novice1/frame/routing'
+import { z } from 'zod/v4'
+
+const messageSchema = new SchemaShape('Message', z.object({ id: z.string(), message: z.string() }))
+
+// register `messageSchema` and `messageResponse` in the docs (setSchemas / setResponses) to reference them
+const messageResponse = new ResponseShape('MessageResponse')
+  .setDescription('A message')
+  .addSchema('application/json', messageSchema)
+
+const router = createTypedRouter()
+
+router.get(
+  {
+    path: '/messages/:id',
+    schema: { params: z.object({ id: z.string() }) },
+    responses: new GroupResponseShape([new ContextResponseShape(messageResponse).setCode(200)]),
+  },
+  ({ params }) => ({ id: params.id, message: 'Hello' }) // checked against the response schema
+)
+```
+
+- `SchemaShape(name, schema, { override?, target? })`: `target` is the JSON Schema draft to generate (`draft-2020-12` by default) and `override` is an object or a function `(jsonSchema) => schema` to adjust the generated schema, for example to rewrite `$defs` references into `#/components/schemas/...`.
+- `addSchema(..., true)` (or `MediaTypeShape.setSchema(schemaShape, true)`) inlines the schema instead of referencing it.
+- `DocsShape` also offers `setPath`, `setConsumes`, `setTags`, `setTagsGroup`, `setOpenAPIOptions`, `setPostmanOptions`, `disable` and `enable`.
+
+#### Reference
+
+- `ExampleShape` represents a reusable example (`setValue`, `setSummary`, `setDescription`, `setExternalValue`).
+- `SchemaShape` represents a reusable schema, referenced with `$ref`.
 - `ResponseShape` represents a single response. It extends [`ResponseUtil`](https://kisiwu.github.io/novice-api-doc-generator/latest/classes/utils_responses_responseUtil.ResponseUtil.html).
 - `MediaTypeShape` represents a media type within a response. It extends [`MediaTypeUtil`](https://kisiwu.github.io/novice-api-doc-generator/latest/classes/utils_responses_mediaTypeUtil.MediaTypeUtil.html).
 - `GroupResponseShape` groups multiple responses together. It extends [`GroupResponseUtil`](https://kisiwu.github.io/novice-api-doc-generator/latest/classes/utils_responses_responseUtil.GroupResponseUtil.html).
@@ -418,12 +528,14 @@ Routes use the frame's `auth` by default only when they ask for it (`auth: true`
 
 The OAuth2 and OpenID Connect flows are supported through [@saurbit/oauth2](https://www.npmjs.com/package/@saurbit/oauth2), which you install separately. You build a flow with the flow builders from `@saurbit/oauth2`, then wrap it in a security shape:
 
-| Security shape                        | Flow                                            |
-| ------------------------------------- | ----------------------------------------------- |
-| `AuthorizationCodeSecurityShape`      | OAuth2 authorization code (+ PKCE)              |
-| `ClientCredentialsSecurityShape`      | OAuth2 client credentials                       |
-| `OIDCAuthorizationCodeSecurityShape`  | OpenID Connect authorization code (+ PKCE)      |
-| `OIDCClientCredentialsSecurityShape`  | OpenID Connect client credentials               |
+| Security shape                         | Flow                                        |
+| --------------------------------------- | -------------------------------------------- |
+| `AuthorizationCodeSecurityShape`       | OAuth2 authorization code (+ PKCE)          |
+| `ClientCredentialsSecurityShape`       | OAuth2 client credentials                   |
+| `DeviceAuthorizationSecurityShape`     | OAuth2 device authorization                 |
+| `OIDCAuthorizationCodeSecurityShape`   | OpenID Connect authorization code (+ PKCE)  |
+| `OIDCClientCredentialsSecurityShape`   | OpenID Connect client credentials           |
+| `OIDCDeviceAuthorizationSecurityShape` | OpenID Connect device authorization         |
 
 Shape options:
 
@@ -521,7 +633,7 @@ app.get(
 ```
 > The `auth: true` property ensures that the route requires authentication, and `parameters.security` only documents the required scopes by scheme for the route. You have to implement the actual scope checks in your route handler.
 
-Authorization code shapes also expose `getAuthorizationEndpoint()`, `initiateAuthorization(req)`, `processAuthorization(req, data)` and `handleAuthorizationEndpoint(req, data)`. OpenID Connect shapes add `getDiscoveryEndpoint()`, `getDiscoveryConfiguration(req)` and `getJwksEndpoint()`. You implement the endpoints (login form, redirects, discovery, JWKS) with these methods on `securityShape.getOrCreateRouter()`.
+Authorization code shapes also expose `getAuthorizationEndpoint()`, `initiateAuthorization(req)`, `processAuthorization(req, data)` and `handleAuthorizationEndpoint(req, data)`. Device authorization shapes expose `getAuthorizationEndpoint()`, `getVerificationEndpoint()`, `initiateToken(req)`, `processAuthorization(req)`, `handleAuthorizationEndpoint(req)` and `verifyUserCode(userCode | req)`. OpenID Connect shapes add `getDiscoveryEndpoint()`, `getDiscoveryConfiguration(req)` and `getJwksEndpoint()`. You implement the endpoints (login form, redirects, discovery, JWKS) with these methods on `securityShape.getOrCreateRouter()`.
 
 Helpers:
 
