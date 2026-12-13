@@ -1,4 +1,4 @@
-import { type ResponseTypeProvider, ResponseShape, MediaTypeShape, SchemaShape } from '@novice1/frame/experimental';
+import { type ResponseTypeProvider, ResponseShape, MediaTypeShape, SchemaShape } from '@novice1/frame/docs';
 import { Type, type Static, type TSchema } from 'typebox';
 import { z } from 'zod/v4';
 import type { $ZodType } from 'zod/v4/core';

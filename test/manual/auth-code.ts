@@ -1,5 +1,5 @@
 import { HttpError } from '@novice1/frame/errors';
-import { controller, createWithSchema } from '@novice1/frame/routing';
+import { controller, createTypedRouter } from '@novice1/frame/routing';
 import { AuthorizationCodeSecurityShape, RequestHandlerWithFlow, toWebStandardRequest } from '@novice1/frame/security';
 import {
   AccessDeniedError,
@@ -313,7 +313,7 @@ export const isUserSessionMiddleware = controller<any, any>(async (req, res, nex
  * Router for handling authorization code flow endpoints.
  * This includes the token endpoint for obtaining access tokens.
  */
-createWithSchema(mySecurityShape.getOrCreateRouter())
+createTypedRouter({ router: mySecurityShape.getOrCreateRouter() })
   .post(
     {
       path: mySecurityShape.getTokenEndpoint(),

@@ -2,7 +2,7 @@ import {
   isStandardJSONSchemaV1,
   isStandardSchemaV1,
   toJsonSchemaOutput,
-} from '../utils/typed-routing/responses/toJsonSchemaOutput';
+} from '../utils/routing/responses/toJsonSchemaOutput';
 import { OpenAPIDelegatingHelper, PostmanDelegatingHelper } from '@novice1/api-doc-delegating-helper';
 import { OpenAPIHelperInterface, PostmanHelperInterface } from '@novice1/api-doc-generator';
 import { OpenAPIJsonHelper, PostmanJsonHelper } from '@novice1/api-doc-json-helper';

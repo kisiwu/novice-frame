@@ -1,5 +1,5 @@
 import { HttpError } from '@novice1/frame/errors';
-import { controller, createWithSchema } from '@novice1/frame/routing';
+import { controller, createTypedRouter } from '@novice1/frame/routing';
 import {
   OIDCAuthorizationCodeSecurityShape,
   RequestHandlerWithFlow,
@@ -346,7 +346,7 @@ export const isUserSessionMiddleware = controller<
  * Router for handling authorization code flow endpoints.
  * This includes the token endpoint for obtaining access tokens.
  */
-createWithSchema(mySecurityShape.getOrCreateRouter())
+createTypedRouter({ router: mySecurityShape.getOrCreateRouter() })
   .post(
     {
       path: mySecurityShape.getTokenEndpoint(),

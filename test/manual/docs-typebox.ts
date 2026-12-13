@@ -4,9 +4,8 @@ import {
   resBodyMessageSchemaShape,
 } from './experimental/typebox/exp-router-typebox';
 import { validationErrorResponse, validationErrorSchema } from './experimental/typebox/responses-typebox';
-import { OpenAPIZodHelper, PostmanZodHelper } from '@novice1/api-doc-zod-helper';
 import { DocsShape } from '@novice1/frame/docs';
-import { GroupResponseShape } from '@novice1/frame/experimental';
+import { GroupResponseShape } from '@novice1/frame/docs';
 import routing from '@novice1/routing';
 import { Scalar } from '@scalar/express-api-reference';
 

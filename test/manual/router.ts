@@ -14,7 +14,7 @@ import {
 } from './data';
 import { ResponseShape, type SchemaObject } from '@novice1/frame/docs';
 import { HttpError } from '@novice1/frame/errors';
-import { createWithSchema } from '@novice1/frame/routing';
+import { createTypedRouter } from '@novice1/frame/routing';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
 
@@ -37,7 +37,7 @@ const resBodyMessageSchema = z
  */
 const resBodyListSchema = z.array(resBodyMessageSchema);
 
-const router = createWithSchema();
+const router = createTypedRouter();
 
 //#endregion Constants
 
@@ -68,17 +68,7 @@ The request body must include a "message" field of type string.
     },
     responses: new ResponseShape()
       .setDescription('Post request successful')
-      .addMediaType('application/json', {
-        schema: {
-          $schema: 'https://json-schema.org/draft/2020-12/schema',
-          type: 'object',
-          properties: {
-            message: { type: 'string' },
-          },
-          required: ['message'],
-          additionalProperties: false,
-        },
-      })
+      .addSchema('application/json', z.object({ message: z.string() }))
       .setCode(200),
   },
   isUserSessionMiddleware,
@@ -96,7 +86,7 @@ The request body must include a "message" field of type string.
 
 //#region List
 
-router.with<z.infer<typeof resBodyListSchema>>().get(
+router.get(
   {
     path: '/messages',
     name: 'List messages',
@@ -113,9 +103,7 @@ router.with<z.infer<typeof resBodyListSchema>>().get(
     },
     responses: new ResponseShape()
       .setDescription('Get request successful')
-      .addMediaType('application/json', {
-        schema: resBodyListSchema.toJSONSchema() as SchemaObject,
-      })
+      .addSchema('application/json', resBodyListSchema)
       .setCode(200),
   },
   async ({ method, originalUrl, validated }) => {
@@ -136,7 +124,6 @@ router.with<z.infer<typeof resBodyListSchema>>().get(
 //#region Get
 
 router
-  .with<z.infer<typeof resBodyMessageSchema>>()
   .get(
     {
       path: '/messages/:id',
@@ -150,9 +137,7 @@ router
       },
       responses: new ResponseShape()
         .setDescription('Get request successful')
-        .addMediaType('application/json', {
-          schema: resBodyMessageSchema.toJSONSchema() as SchemaObject,
-        })
+        .addSchema('application/json', resBodyMessageSchema)
         .setCode(200),
     },
     async ({ method, originalUrl, params: { id } }) => {
@@ -194,7 +179,7 @@ router
 
 //#region Update
 
-router.with<z.infer<typeof resBodyMessageSchema>>().put(
+router.put(
   {
     path: '/messages/:id',
     name: 'Update a message',
@@ -214,9 +199,7 @@ router.with<z.infer<typeof resBodyMessageSchema>>().put(
     },
     responses: new ResponseShape()
       .setDescription('Update request successful')
-      .addMediaType('application/json', {
-        schema: resBodyMessageSchema.toJSONSchema() as SchemaObject,
-      })
+      .addSchema('application/json', resBodyMessageSchema)
       .setCode(200),
   },
   isUserSessionMiddleware,
@@ -252,7 +235,10 @@ router.delete(
         id: z.string(),
       }),
     },
-    responses: new ResponseShape().setDescription('Delete request successful').setCode(200),
+    responses: new ResponseShape()
+      .setDescription('Delete request successful')
+      .addSchema('application/json', {})
+      .setCode(200),
   },
   isUserSessionMiddleware,
   requiredScopesMiddleware(['write']),

@@ -1,5 +1,5 @@
 import { Frame } from '@novice1/frame';
-import { createWithSchema } from '@novice1/frame/routing';
+import { createTypedRouter } from '@novice1/frame/routing';
 import routing from '@novice1/routing';
 import { type } from 'arktype';
 import assert from 'node:assert';
@@ -27,7 +27,7 @@ describe('Validator Tests', () => {
       outOfPublication: v.optional(v.boolean()),
     });
     // create a router with schema validation
-    const router = createWithSchema(myRouter);
+    const router = createTypedRouter({ router: myRouter });
     router.with<{ ok: boolean; result?: v.InferOutput<typeof bodySchema> }>().route(
       {
         path: '/example/:id',
@@ -103,7 +103,7 @@ describe('Validator Tests', () => {
     // == typeof bodySchema.infer
 
     // create a router with schema validation
-    const router = createWithSchema(myRouter);
+    const router = createTypedRouter({ router: myRouter });
     router.with<{ ok: boolean; result?: typeof bodySchema.infer }>().route(
       {
         path: '/example/:id',

@@ -1,5 +1,5 @@
-import type { ExampleShape } from './classes/ExampleShape';
-import type { SchemaShape } from './classes/SchemaShape';
+import type { ExampleShape } from '../utils/routing/responses/ExampleShape';
+import type { SchemaShape } from '../utils/routing/responses/SchemaShape';
 import type {
   OpenAPIOptions,
   PostmanOptions,
@@ -15,10 +15,6 @@ import type {
   TagObject,
 } from '@novice1/api-doc-generator';
 import type { SwaggerUiOptions } from 'swagger-ui-express';
-
-export * from './classes/ExampleShape';
-export * from './classes/MediaTypeShape';
-export * from './classes/SchemaShape';
 
 export type DocsTag = TagObject & Omit<Folder, 'item'>;
 

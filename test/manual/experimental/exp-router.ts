@@ -24,7 +24,7 @@ import {
   ContextResponseShape,
   standardSchemaProvider,
   type StandardResponseTypeProvider,
-} from '@novice1/frame/experimental';
+} from '@novice1/frame/routing';
 import routing from '@novice1/routing';
 import { z } from 'zod/v4';
 

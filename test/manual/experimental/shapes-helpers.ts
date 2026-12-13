@@ -1,4 +1,4 @@
-import { SchemaShapeOptions } from '@novice1/frame/experimental';
+import { SchemaShapeOptions } from '@novice1/frame/docs';
 import { StandardJSONSchemaV1 } from '@standard-schema/spec';
 
 /**

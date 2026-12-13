@@ -5,7 +5,7 @@ import {
   createCustomValidator,
   createControllerDefiner,
   ValidationError,
-} from '@novice1/frame/experimental';
+} from '@novice1/frame/routing';
 import type routing from '@novice1/routing';
 import { validatorTypebox, ValidatorTypeboxOptions } from '@novice1/validator-typebox';
 import { Type, type Static, type TSchema } from 'typebox';

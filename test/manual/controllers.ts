@@ -1,8 +1,10 @@
 import {
   type SchemaController,
-  createWithSchema,
+  createTypedRouter,
   type SchemaControllerFor,
-  defineSchemaController,
+  defineTypedController,
+  StandardRouteTypeProvider,
+  ResponseShape,
 } from '@novice1/frame/routing';
 import { z } from 'zod/v4';
 
@@ -25,7 +27,11 @@ const postSchema = z.object({
   message: z.string(),
 });
 
-const postController: SchemaControllerFor<{ body: typeof postSchema }, { message: string; id: string }> = (req) => {
+const postController: SchemaControllerFor<
+  StandardRouteTypeProvider,
+  { body: typeof postSchema },
+  { message: string; id: string }
+> = (req) => {
   const params = req.params;
   const body = req.body;
   const query = req.query;
@@ -35,25 +41,23 @@ const postController: SchemaControllerFor<{ body: typeof postSchema }, { message
   return { message, id: 'test' };
 };
 
-const postController2 = defineSchemaController(postController);
-
-const postController3 = defineSchemaController<{ body: typeof postSchema }, { message: string; id: string }>((req) => {
-  const params = req.params;
-  const body = req.body;
-  const query = req.query;
-  const {
-    body: { message },
-  } = req.validated();
-  return { message, id: 'test' };
+const { handler: postController2 } = defineTypedController<{ message: string; id: string }>()({
+  handler: postController,
+  schema: {
+    body: postSchema,
+  },
 });
 
-const router = createWithSchema();
-router.with<{ message: string; id: string }>().post(
+const router = createTypedRouter();
+router.post(
   {
     path: '/post',
     schema: {
       body: postSchema,
     },
+    responses: new ResponseShape()
+      .addSchema('application/json', z.object({ message: z.string(), id: z.string() }))
+      .setCode(200),
   },
-  postController3
+  postController
 );
