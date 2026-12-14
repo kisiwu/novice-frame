@@ -1,7 +1,7 @@
 import type { DocsOptions } from '../docs';
 import type { OpenAPI, Postman } from '@novice1/api-doc-generator';
 import routing, { type RequestHandler, type IRouter } from '@novice1/routing';
-import YAML from 'yamljs';
+import YAML from 'yaml';
 
 export function createDocsRouter(
   path: string,
@@ -121,7 +121,7 @@ export function createDocsRouter(
 
       if (!req.query.json && req.query.format != 'postman') {
         res.set('Content-Type', 'text/plain');
-        return res.send(YAML.stringify(r, 10, 2));
+        return res.send(YAML.stringify(r, { indent: 2 }));
       } else {
         return res.json(r);
       }
