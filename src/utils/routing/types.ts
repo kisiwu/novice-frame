@@ -68,6 +68,8 @@ type OutputOf<P extends ValidatorKind, S, K extends string, Fallback> = S extend
     : Fallback
   : Fallback;
 
+type ToParsedQs<T> = T extends ParsedQs ? ParsedQs : { [K in keyof T]: ParsedQs[string] };
+
 export type RouterMethod = 'all' | 'get' | 'post' | 'put' | 'delete' | 'patch' | 'options' | 'head';
 
 export type SchemaMethodSettings<
@@ -103,7 +105,7 @@ export type SchemaHandlersFor<
   OutputOf<P, S, 'params', Path extends string ? core.RouteParameters<Path> : core.ParamsDictionary>,
   ResBody,
   OutputOf<P, S, 'body', unknown>,
-  OutputOf<P, S, 'query', ParsedQs>,
+  ToParsedQs<OutputOf<P, S, 'query', ParsedQs>>,
   Locals,
   MetaResType,
   ValidatedData<P, S>

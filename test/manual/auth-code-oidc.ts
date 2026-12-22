@@ -503,7 +503,7 @@ if (jwksEndpoint) {
     },
     async (req, res) => {
       try {
-        const result = jwksAuthority.getJwksEndpointResponse();
+        const result = await jwksAuthority.getJwksEndpointResponse();
         return res.status(200).json(result);
       } catch (err) {
         console.error(err);

@@ -154,7 +154,7 @@ router
       },
       responses: new GroupResponseShape([new ContextResponseShape(messageListResponseShape).setCode(200)]),
     },
-    async ({ method, originalUrl, validated }, res) => {
+    async ({ method, originalUrl, validated, query }, res) => {
       const {
         query: { search, force },
       } = validated();
